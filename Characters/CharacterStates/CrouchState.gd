@@ -5,6 +5,7 @@ var dropDownTimer = null
 var dropDownFrames = 2.0
 
 func _ready():
+	super()
 	play_animation("crouch")
 	dropDownTimer = Globals.create_timer("on_dropDown_timeout", "DropDownTimer", self)
 	character.disableInput = false
@@ -12,7 +13,7 @@ func _ready():
 		create_dropDown_timer(dropDownFrames)
 	
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	character.velocity.x = 0
 	character.airTime = 0
 	character.disabledEdgeGrab = false
@@ -39,7 +40,7 @@ func handle_input(_delta):
 func handle_input_disabled(_delta):
 	if !shortHopTimer.get_time_left()\
 	&& bufferedInput == null: 
-		.buffer_input()
+		super.buffer_input()
 		
 func manage_buffered_input():
 	manage_buffered_input_ground()
@@ -60,5 +61,5 @@ func on_dropDown_timeout():
 	if get_input_direction_y() >= 0.8:
 		character.create_platformCollisionDisabled_timer(character.platformCollisionDisableFrames)
 		character.jumpCount = 1
-		character.set_collision_mask_bit(1,false)
+		character.set_collision_mask_value(2,false)
 		character.change_state(Globals.CharacterState.AIR)

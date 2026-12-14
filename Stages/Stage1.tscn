@@ -39,7 +39,7 @@ position = Vector2( 608, 480 )
 script = ExtResource( 5 )
 
 [node name="BlastZoneBottom" type="CollisionShape2D" parent="BlastZones"]
-position = Vector2( 604, 1640 )
+position = Vector2( 604, 1344 )
 scale = Vector2( 1.25, 1 )
 shape = SubResource( 1 )
 
@@ -56,7 +56,7 @@ scale = Vector2( 1.25, 1 )
 shape = SubResource( 3 )
 
 [node name="BlastZoneTop" type="CollisionShape2D" parent="BlastZones"]
-position = Vector2( 604, -1216 )
+position = Vector2( 604, -698 )
 shape = SubResource( 4 )
 
 [node name="MultiTargetCamera" parent="." instance=ExtResource( 6 )]
@@ -66,16 +66,16 @@ position = Vector2( 608, 288 )
 
 [node name="SpawnPoints" type="Node" parent="."]
 
-[node name="SpawnPoint1" type="Position2D" parent="SpawnPoints"]
-position = Vector2( 280, 520 )
+[node name="SpawnPoint1" type="Marker2D" parent="SpawnPoints"]
+position = Vector2( 470, 520 )
 
-[node name="SpawnPoint2" type="Position2D" parent="SpawnPoints"]
-position = Vector2( 936, 520 )
+[node name="SpawnPoint2" type="Marker2D" parent="SpawnPoints"]
+position = Vector2( 754, 520 )
 
-[node name="SpawnPoint3" type="Position2D" parent="SpawnPoints"]
+[node name="SpawnPoint3" type="Marker2D" parent="SpawnPoints"]
 position = Vector2( 280, 376 )
 
-[node name="SpawnPoint4" type="Position2D" parent="SpawnPoints"]
+[node name="SpawnPoint4" type="Marker2D" parent="SpawnPoints"]
 position = Vector2( 936, 376 )
 
 [connection signal="body_entered" from="BlastZones" to="BlastZones" method="_on_BlastZones_body_entered"]

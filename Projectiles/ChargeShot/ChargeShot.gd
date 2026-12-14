@@ -5,16 +5,15 @@ class_name ChargeShot
 var chargeMode = 1
 
 func _ready():
-	var file = File.new()
-	file.open("res://Projectiles/ChargeShot/ChargeShot.json", file.READ)
-	var jsondata = JSON.parse(file.get_as_text())
+	super()
+	var file = FileAccess.open("res://Projectiles/ChargeShot/ChargeShot.json", FileAccess.READ)
+	attackData = JSON.parse_string(file.get_as_text())
 	file.close()
-	attackData = jsondata.get_result()
 	
 func set_base_stats(parentNode, originalOwner):
 	ttlFrames = 300.0
 	canHitSelf = false
-	.set_base_stats(parentNode, originalOwner)
+	super.set_base_stats(parentNode, originalOwner)
 	airMaxSpeed = 500
 	baseAirMaxSpeed = 500
 	maxFallSpeed = 0
@@ -32,17 +31,19 @@ func set_base_stats(parentNode, originalOwner):
 	addChargeKnockBack = 16.0
 	addChargeShieldDamage = 2.0
 	addChargeKnockBackGrowth = 20.0
-	set_collision_mask_bit(1,false)
+	set_collision_mask_value(2,false)
 	change_state(Globals.ProjectileState.CHARGE)
 	
 func process_projectile_physics(_delta):
 #	projectile.velocity.x = move_toward(projectile.velocity.x, 0, projectile.airStopForce * _delta)
 	velocity.x = clamp(velocity.x, -airMaxSpeed, airMaxSpeed)
 #	calculate_vertical_velocity(_delta)
-	velocity = move_and_slide(velocity)  
+	set_velocity(velocity)
+	move_and_slide()
+	velocity = velocity  
 	
 func _physics_process(_delta):
-	._physics_process(_delta)
+	super._physics_process(_delta)
 #	print(projectileTTLTimer.get_time_left()*60)
 
 
@@ -81,10 +82,10 @@ func on_impact():
 	projectileSpecialInteraction = null
 
 func check_ground_platform_collision():
-	if get_slide_count():
+	if get_slide_collision_count():
 		var collision = get_slide_collision(0)
 		if collision.get_collider().is_in_group("Ground"):
-			var roundedCollisionNormal = Vector2(stepify(collision.get_normal().x, 0.1),stepify(collision.get_normal().y, 0.1))
+			var roundedCollisionNormal = Vector2(snapped(collision.get_normal().x, 0.1),snapped(collision.get_normal().y, 0.1))
 			print("roundedCollisionNormal " +str(roundedCollisionNormal))
 			if roundedCollisionNormal != Vector2(0,1)\
 			&& roundedCollisionNormal != Vector2(0,-1):
@@ -120,7 +121,7 @@ func apply_special_hitbox_effect_attacked(effectArray, interactionObject, attack
 
 func charge_projectile(mode):
 	self.set_scale(Vector2(currentCharge, currentCharge))
-	.charge_projectile(mode)
+	super.charge_projectile(mode)
 
 func check_fully_charged(step):
 	if currentCharge >= maxCharge: 

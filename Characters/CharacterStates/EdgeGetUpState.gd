@@ -8,6 +8,7 @@ var jumpGetUpVelocity = 0
 var tempGetUpType = null
 
 func _ready():
+	super()
 	var direction = 1
 	if character.currentMoveDirection == Globals.MoveDirection.LEFT: 
 		direction = -1
@@ -16,7 +17,7 @@ func _ready():
 	character.canGetEdgeInvincibility = true
 	
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	character.airTime = 0
 	character.airdodgeAvailable = true
 
@@ -25,7 +26,7 @@ func manage_buffered_input_air():
 		character.change_state(Globals.CharacterState.AIR)
 		bufferedInput = null
 	else:
-		.manage_buffered_input_air()
+		super.manage_buffered_input_air()
 
 func manage_buffered_input():
 	if tempGetUpType == Globals.CharacterAnimations.LEDGEJUMPGETUP:
@@ -41,32 +42,31 @@ func manage_edge_getup_animation(getUpType, targetPosition, direction):
 		Globals.CharacterAnimations.LEDGEROLLGETUP:
 			character.velocity.x = direction*normalGetUpVelocity
 			character.onEdge = false
-			character.tween.interpolate_property(character, "global_position", character.global_position, targetPosition , float(character.rollGetupInvincibilityFrames)/60, Tween.TRANS_LINEAR, Tween.EASE_IN)
+			character.tween_global_position(targetPosition, float(character.rollGetupInvincibilityFrames)/60)
 			play_animation("roll_getup")
 		Globals.CharacterAnimations.LEDGENORMALGETUP:
 			character.velocity.x = direction*rollGetUpVelocity
 			character.onEdge = false
-			character.tween.interpolate_property(character, "global_position", character.global_position, targetPosition , float(character.normalGetupInvincibilityFrames)/60, Tween.TRANS_LINEAR, Tween.EASE_IN)
+			character.tween_global_position(targetPosition, float(character.normalGetupInvincibilityFrames)/60)
 			play_animation("normal_getup")
 		Globals.CharacterAnimations.LEDGEATTACKGETUP:
 			character.velocity.x = direction*attackgetUpVelocity
 			character.onEdge = false
-			character.tween.interpolate_property(character, "global_position", character.global_position, targetPosition , float(character.attackGetupInvincibilityFrames)/60, Tween.TRANS_LINEAR, Tween.EASE_IN)
+			character.tween_global_position(targetPosition, float(character.attackGetupInvincibilityFrames)/60)
 			play_attack_animation("ledgeAttack_getup")
 			character.currentAttack = Globals.CharacterAnimations.LEDGEATTACKGETUP
 		Globals.CharacterAnimations.LEDGEJUMPGETUP:
 			character.velocity.x = direction*attackgetUpVelocity
 			character.onEdge = false
-			character.tween.interpolate_property(character, "global_position", character.global_position, targetPosition , float(character.attackGetupInvincibilityFrames)/60, Tween.TRANS_LINEAR, Tween.EASE_IN)
+			character.tween_global_position(targetPosition, float(character.attackGetupInvincibilityFrames)/60)
 			play_attack_animation("jump_getup")
-	character.tween.start()
 	
 func handle_input(_delta):
 	pass
 
 func handle_input_disabled(_delta):
 	if !bufferedInput:
-		.buffer_input()
+		super.buffer_input()
 
 func _physics_process(_delta):
 	if !stateDone:
@@ -74,5 +74,10 @@ func _physics_process(_delta):
 			handle_input_disabled(_delta)
 		else:
 			handle_input(_delta)
-		character.velocity = character.move_and_slide_with_snap(character.velocity, Vector2.DOWN, Vector2.UP, true)
+		character.set_velocity(character.velocity)
+		# TODOConverter3To4 looks that snap in Godot 4 is float, not vector like in Godot 3 - previous value `Vector2.DOWN`
+		character.set_up_direction(Vector2.UP)
+		character.set_floor_stop_on_slope_enabled(true)
+		character.move_and_slide()
+		character.velocity = character.velocity
 	#	process_movement_physics(_delta)

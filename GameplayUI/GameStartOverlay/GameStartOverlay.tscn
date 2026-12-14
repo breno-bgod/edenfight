@@ -1,9 +1,9 @@
 [gd_scene load_steps=4 format=2]
 
-[ext_resource path="res://Fonts/strenuous.black.ttf" type="DynamicFontData" id=1]
+[ext_resource path="res://Fonts/strenuous.black.ttf" type="FontFile" id=1]
 [ext_resource path="res://GameplayUI/GameStartOverlay/GameStartOverlay.gd" type="Script" id=2]
 
-[sub_resource type="DynamicFont" id=1]
+[sub_resource type="FontFile" id=1]
 size = 120
 outline_size = 7
 outline_color = Color( 0, 0, 0, 1 )
@@ -18,15 +18,15 @@ __meta__ = {
 }
 
 [node name="CountDownLabel" type="RichTextLabel" parent="."]
-margin_left = 362.0
-margin_top = 300.0
-margin_right = 862.0
-margin_bottom = 500.0
-rect_min_size = Vector2( 500, 200 )
+offset_left = 362.0
+offset_top = 300.0
+offset_right = 862.0
+offset_bottom = 500.0
+custom_minimum_size = Vector2( 500, 200 )
 size_flags_horizontal = 4
 size_flags_vertical = 4
-custom_fonts/normal_font = SubResource( 1 )
+theme_override_fonts/normal_font = SubResource( 1 )
 bbcode_enabled = true
-bbcode_text = "START"
+text = "START"
 text = "START"
 fit_content_height = true

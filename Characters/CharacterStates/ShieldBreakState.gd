@@ -7,16 +7,19 @@ var shieldBreakFrames = 500.0
 var shieldBreakVelocity = Vector2(0,-1000)
 
 func _ready():
+	super()
 	character.characterShield.disable_shield()
 	character.disableInput = true
 	character.onSolidGround = null
 	character.enableShieldBreakGroundCheck = false
 	shieldBreakTimer = Globals.create_timer("on_shieldBreak_timeout", "ShieldBreakTimer", self)
-	create_shieldbreak_timer(shieldBreakFrames)
+	# Mecanicas/fisica: stun de shield break escala com a % (genero);
+	# era fixo 500f. 0% -> 180f, 100% -> 330f, teto 420f.
+	create_shieldbreak_timer(minf(180.0 + character.damagePercent * 1.5, 420.0))
 	play_animation("shieldBreakStart")
 	
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	character.velocity = shieldBreakVelocity
 	character.jumpCount = 0
 	character.airdodgeAvailable = true
@@ -32,7 +35,7 @@ func handle_input(_delta):
 
 func handle_input_disabled(_delta):
 	if !bufferedInput:
-		.buffer_input()
+		super.buffer_input()
 	
 func _physics_process(_delta):
 	if !stateDone:

@@ -11,6 +11,7 @@ var shiftDegrees = 10.0
 var rotateSmashAttackDegrees = 0.0
 
 func _ready():
+	super()
 	landingLagTimer = Globals.create_timer("on_landingLag_timeout", "LandingLagTimer", self)
 	smashAttackMultiplierTimer = Globals.create_timer("on_smashAttackMultiplier_timeout", "SmashAttackMultiplierTimer", self)
 	character.currentHitBox = 1
@@ -25,7 +26,7 @@ func _ready():
 
 
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	character.airTime = 0
 	character.disabledEdgeGrab = false
 	character.jumpCount = 0
@@ -39,7 +40,7 @@ func switch_to_current_state_again(transitionBufferedInput):
 	character.knockbackArmour = 0.0
 	character.multiHitArmour = 0.0
 	rotateSmashAttackDegrees = 0.0
-	.switch_to_current_state_again(transitionBufferedInput)
+	super.switch_to_current_state_again(transitionBufferedInput)
 
 func manage_transition_buffered_input():
 	if character.grabbedItem: 
@@ -130,7 +131,7 @@ func manage_transition_buffered_input():
 	transitionBufferedInput = null
 				
 func manage_buffered_input():
-	.manage_buffered_input_ground()
+	super.manage_buffered_input_ground()
 	initialize_superarmour()
 	character.disableInputDI = manage_disabled_inputDI()
 	bufferedInput = null
@@ -310,15 +311,15 @@ func handle_input(_delta):
 	pass
 	
 func handle_input_disabled(_delta):
-	var animationFramesLeft = int((animationPlayer.get_current_animation_length()-animationPlayer.get_current_animation_position())*60)
+	var animationFramesLeft = current_animation_frames_left()
 	if animationFramesLeft <= character.bufferInputWindow\
 	&& !shortHopTimer.get_time_left()\
 	&& bufferedInput == null: 
-		.buffer_input()
+		super.buffer_input()
 		
 func check_character_crouch():
 	if get_input_direction_y() >= 0.5 && !inMovementLag:
-		for i in character.get_slide_count():
+		for i in character.get_slide_collision_count():
 			var collision = character.get_slide_collision(i)
 			if collision.get_collider().is_in_group("Platform"):
 				character.change_state(Globals.CharacterState.CROUCH)
@@ -381,7 +382,7 @@ func shift_attack_angle():
 	if character.currentAttack == Globals.CharacterAnimations.FSMASH\
 	|| character.currentAttack == Globals.CharacterAnimations.FTILT:
 		var direction = Vector2(get_input_direction_x(),get_input_direction_y())
-		var angle = rad2deg(direction.angle())
+		var angle = rad_to_deg(direction.angle())
 		if angle <= -15.0: 
 			angle = -15.0
 		elif angle >= 15.0:

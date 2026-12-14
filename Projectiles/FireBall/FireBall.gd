@@ -3,11 +3,10 @@ extends Projectile
 class_name FireBall
 
 func _ready():
-	var file = File.new()
-	file.open("res://Projectiles/FireBall/FireBallAttacks.json", file.READ)
-	var jsondata = JSON.parse(file.get_as_text())
+	super()
+	var file = FileAccess.open("res://Projectiles/FireBall/FireBallAttacks.json", FileAccess.READ)
+	attackData = JSON.parse_string(file.get_as_text())
 	file.close()
-	attackData = jsondata.get_result()
 	change_state(Globals.ProjectileState.SHOOT)
 	
 func set_base_stats(parentNode, originalOwner):
@@ -25,13 +24,15 @@ func set_base_stats(parentNode, originalOwner):
 	deleteOnImpact = true
 	ttlTimeoutAction = Globals.ProjectileState.DESTROYED
 	create_projectileTTL_timer(ttlFrames)
-	.set_base_stats(parentNode, originalOwner)
+	super.set_base_stats(parentNode, originalOwner)
 	
 func process_projectile_physics(_delta):
 #	projectile.velocity.x = move_toward(projectile.velocity.x, 0, projectile.airStopForce * _delta)
 	velocity.x = clamp(velocity.x, -airMaxSpeed, airMaxSpeed)
 	calculate_vertical_velocity(_delta)
-	velocity = move_and_slide(velocity)  
+	set_velocity(velocity)
+	move_and_slide()
+	velocity = velocity  
 	if check_ground_platform_collision():
 		airMaxSpeed = baseAirMaxSpeed
 		velocity = velocity.bounce(Vector2(0,-1))

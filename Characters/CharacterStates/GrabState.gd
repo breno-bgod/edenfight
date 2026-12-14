@@ -5,11 +5,14 @@ class_name GrabState
 var grabTimer = null
 
 func _ready():
+	super()
+	# Auditoria: grab e uma nova ativacao — limpa o registro de hits
+	character.clear_hit_registry()
 	grabTimer = Globals.create_timer("on_grabTimer_timeout", "GrabTimer", self)
 	play_animation("grab")
 	
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	character.currentAttack = Globals.CharacterAnimations.GRAB
 
 
@@ -47,6 +50,12 @@ func _physics_process(_delta):
 	if !stateDone:
 		process_movement_physics(_delta)
 		handle_input_disabled(_delta)
+		# Auditoria: saida de seguranca — sem agarrado e sem animacao
+		# tocando (ex.: step final do throw nao disparou), volta ao
+		# GROUND em vez de travar em GRAB para sempre.
+		if character.grabbedCharacter == null and !animationPlayer.is_playing():
+			character.change_state(Globals.CharacterState.GROUND)
+			return
 		if check_in_air():
 			character.disableInput = false
 			character.change_state(Globals.CharacterState.AIR)

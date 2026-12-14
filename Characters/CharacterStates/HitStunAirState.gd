@@ -4,7 +4,7 @@ class_name HitStunAirState
 var bounceDegreeThreashold = 0.35
 var techTimer = null 
 var techCoolDownTimer = null
-var techWindowFrames = 11.0
+var techWindowFrames = 20.0
 var techCooldownFrames = 40.0
 var teched = false
 var hitStunMaxFallSpeed = 3000
@@ -14,16 +14,17 @@ var hitStunIncreaseValue = 50
 var hitlagDone = false
 
 func _ready():
+	super()
 	techTimer = Globals.create_timer("on_tech_timeout", "TechTimer", self)
 	techCoolDownTimer = Globals.create_timer("on_techCooldown_timeout", "TechCooldownTimer", self)
 	create_hitlagAttacked_timer(character.bufferHitLagFrames)
 	
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	inLandingLag = false
 	animationPlayer.get_parent().set_animation("hurt")
 	animationPlayer.get_parent().set_frame(0)
-	character.jumpCount = 1
+	character.jumpCount = maxi(character.jumpCount, 1)  # Auditoria: apanhar nao devolve double jump ja usado
 	character.canGetEdgeInvincibility = true
 	character.onSolidGround = null
 	character.disabledEdgeGrab = true
@@ -38,7 +39,7 @@ func switch_to_current_state_again(transitionBufferedInput):
 	hitStunTimerDone = true
 	create_hitlagAttacked_timer(character.bufferHitLagFrames)
 	inLandingLag = false
-	character.jumpCount = 1
+	character.jumpCount = maxi(character.jumpCount, 1)  # Auditoria: apanhar nao devolve double jump ja usado
 	character.canGetEdgeInvincibility = true
 	character.onSolidGround = null
 	character.disabledEdgeGrab = true
@@ -48,7 +49,7 @@ func switch_to_current_state_again(transitionBufferedInput):
 	hitStunStopForce = 1000
 	hitStunGravity = 1000
 	hitlagDone = false
-	.switch_to_current_state_again(transitionBufferedInput)
+	super.switch_to_current_state_again(transitionBufferedInput)
 
 func handle_input(_delta):
 	if hitStunTimerDone:
@@ -66,7 +67,22 @@ func handle_input(_delta):
 			character.change_state(Globals.CharacterState.AIR)
 		elif Input.is_action_just_pressed(character.shield)\
 		&& !techTimer.get_time_left() && !techCoolDownTimer.get_time_left():
-			create_tech_timer(techWindowFrames)
+			# Mecanicas/fisica: airdodge a partir do tumble quando longe
+			# do chao (perto do chao, escudo continua sendo tech).
+			if character.airdodgeAvailable and _height_above_ground() > 110.0:
+				character.change_state(Globals.CharacterState.AIRDODGE)
+			else:
+				create_tech_timer(techWindowFrames)
+
+func _height_above_ground() -> float:
+	var space = character.get_world_2d().direct_space_state
+	var query = PhysicsRayQueryParameters2D.create(character.global_position, character.global_position + Vector2(0, 600))
+	query.collision_mask = 3
+	query.exclude = [character.get_rid()]
+	var hit = space.intersect_ray(query)
+	if hit.is_empty():
+		return 999.0
+	return hit.position.y - character.global_position.y
 
 func handle_input_disabled(_delta):
 	if Input.is_action_just_pressed(character.shield)\
@@ -79,9 +95,9 @@ func handle_input_disabled(_delta):
 func _physics_process(_delta):
 	if !stateDone:
 		if character.velocity.y < 0.0: 
-			character.set_collision_mask_bit(1,false)
+			character.set_collision_mask_value(2,false)
 		elif character.velocity.y >= 0.0: 
-			character.set_collision_mask_bit(1,true)
+			character.set_collision_mask_value(2,true)
 		if character.velocity.y != 0:
 			character.lastVelocity = character.velocity
 		if character.disableInput:
@@ -107,8 +123,15 @@ func _physics_process(_delta):
 func process_movement_physics_air(_delta):
 #	print(character.velocity)
 	character.velocity.y += character.gravity * _delta
-	character.velocity.x = move_toward(character.velocity.x, 0.0, 1000*_delta)
-	character.velocity = character.move_and_slide(character.velocity)    
+	# Mecanicas/fisica: teto de velocidade de queda em hitstun
+	if character.velocity.y > 1600.0:
+		character.velocity.y = 1600.0
+	# Mecanicas/fisica: decaimento do lancamento do genero (0.051 u/f
+	# na nossa escala ~510 px/s^2; era 1000 e os lancamentos morriam cedo)
+	character.velocity.x = move_toward(character.velocity.x, 0.0, 510*_delta)
+	character.set_velocity(character.velocity)
+	character.move_and_slide()
+	character.velocity = character.velocity    
 
 
 func check_hitStun_transition():
@@ -122,11 +145,11 @@ func check_hitStun_transition():
 
 				
 func handle_character_bounce():
-	if character.get_slide_count():
+	if character.get_slide_collision_count():
 		var collision = character.get_slide_collision(0)
 		var collisionNormal = collision.get_normal()
 		if (attackedInitLaunchAngle >= 0.5*PI-bounceDegreeThreashold && attackedInitLaunchAngle <= 0.5*PI+bounceDegreeThreashold)\
-		|| (collision.collider.is_in_group("Ground") && collisionNormal != Vector2(0,-1)):
+		|| (collision.get_collider().is_in_group("Ground") && collisionNormal != Vector2(0,-1)):
 			if collision:
 				if character.lastBounceCollision:
 					if (collisionNormal.y/abs(collisionNormal.y)) == (character.lastBounceCollision.get_normal().y/abs(character.lastBounceCollision.get_normal().y)):
@@ -153,7 +176,7 @@ func handle_tech(collisionNormal):
 	return false
 
 func on_hitlagAttacked_timeout():
-	.on_hitlagAttacked_timeout()
+	super.on_hitlagAttacked_timeout()
 	character.calculate_hitlag_di()
 	create_hitStun_timer(character.backUpHitStunTime)
 	if character.shortHitStun:
@@ -179,13 +202,15 @@ func input_movement_physics(_delta):
 		if character.state.check_stage_slide_collide():
 			character.velocity.x = move_toward(character.velocity.x, 0, character.airStopForce * _delta)
 		else:
-			character.velocity.x += (walk * _delta) 
+			character.velocity.x += (walk * _delta) * 4  # Mecanicas/fisica: drift pos-hitstun igual ao do ar normal (era x1, arrastado)
 #			if abs(previousVelocity.x) > character.airMaxSpeed:
 #				character.velocity.x = clamp(character.velocity.x, -previousVelocity.x, previousVelocity.x)
 #			else:
 			character.velocity.x = clamp(character.velocity.x, -character.airMaxSpeed, character.airMaxSpeed)
 	calculate_vertical_velocity(_delta)
-	character.velocity = character.move_and_slide(character.velocity)
+	character.set_velocity(character.velocity)
+	character.move_and_slide()
+	character.velocity = character.velocity
 #	print(character.velocity)
 	
 func calculate_vertical_velocity(_delta):
@@ -209,7 +234,7 @@ func on_techCooldown_timeout():
 	pass
 	
 func on_hitstun_timeout():
-	.on_hitstun_timeout()
+	super.on_hitstun_timeout()
 	character.edgeGrabShape.set_deferred("disabled", false)
 	character.airdodgeAvailable = true
 

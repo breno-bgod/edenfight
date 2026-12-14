@@ -2,12 +2,12 @@ extends Area2D
 
 var edgeSnapDirection = "left" 
 var character_on_edge = []
-onready var centerStage = get_parent()
+@onready var centerStage = get_parent()
 
 func _ready():
-	yield(get_tree().root, "ready")
+	await get_tree().root.ready
 	for character in Globals.charactersInGame: 
-		character.connect("character_state_changed", self, "_on_character_state_change")
+		character.connect("character_state_changed", Callable(self, "_on_character_state_change"))
 
 func _on_EdgeSnap_area_entered(area):
 	if area.is_in_group("EdgeGrabArea"):

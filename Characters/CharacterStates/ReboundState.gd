@@ -6,6 +6,7 @@ var reboundTimer = null
 var reboundFrames = 30.0
 
 func _ready():
+	super()
 	hitlagTimer.stop()
 	reboundTimer = Globals.create_timer("on_rebound_timeout", "ReboundTimer", self)
 	create_rebound_timer(reboundFrames)
@@ -13,13 +14,13 @@ func _ready():
 	
 	
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	hitStunTimer.stop()
 	gravity_on_off("on")
 	character.chargingSmashAttack = false
 	character.smashAttack = null
 	hitStunTimerDone = true
-	animationPlayer.stop(false)
+	animationPlayer.pause()
 	character.velocity = Vector2.ZERO
 	character.disableInput = true
 	character.backUpDisableInputDI = character.disableInputDI
@@ -28,7 +29,7 @@ func setup(change_state, transitionBufferedInput, animationPlayer, character):
 	
 func handle_input_disabled(_delta):
 	if !bufferedInput:
-		.buffer_input()
+		super.buffer_input()
 	
 func _physics_process(_delta):
 	if !stateDone:

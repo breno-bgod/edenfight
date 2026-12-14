@@ -3,6 +3,7 @@ extends State
 class_name GetUpState
 
 func _ready():
+	super()
 	pass
 
 func _process(delta):

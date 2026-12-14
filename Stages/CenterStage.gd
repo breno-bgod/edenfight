@@ -1,11 +1,11 @@
-extends KinematicBody2D
+extends CharacterBody2D
 
 
-onready var stopAreaRight = $StopAreas/StopAreaRight
-onready var stopAreaLeft = $StopAreas/StopAreaLeft
-onready var edgeAreaLeft = $EdgeSnapLeft
-onready var edgeAreaRight = $EdgeSnapRight
-onready var checkYPoint = $CheckYPoint
+@onready var stopAreaRight = $StopAreas/StopAreaRight
+@onready var stopAreaLeft = $StopAreas/StopAreaLeft
+@onready var edgeAreaLeft = $EdgeSnapLeft
+@onready var edgeAreaRight = $EdgeSnapRight
+@onready var checkYPoint = $CheckYPoint
 var collidingBodies = []
 
 var respawnPositions = [Vector2(200, -1000), Vector2(300, -1000), Vector2(400,-1000), Vector2(500, -1000)]

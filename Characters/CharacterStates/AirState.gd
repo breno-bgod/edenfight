@@ -6,6 +6,7 @@ class_name AirState
 var lastVelocity = Vector2.ZERO
 
 func _ready():
+	super()
 	gravity_on_off("on")
 	if !character.disabledEdgeGrab:
 		character.edgeGrabShape.set_deferred("disabled", false)
@@ -17,7 +18,10 @@ func _ready():
 		play_animation("freefall")
 
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	# Auditoria: entrar em AIR = acionavel (idem GROUND)
+	character.disableInput = false
+	character.disableInputDI = false
 #	CharacterInteractionHandler.remove_ground_colliding_character(character)
 
 func manage_transition_buffered_input():
@@ -49,7 +53,8 @@ func handle_input(_delta):
 		character.change_state(changeToState)
 	elif Input.is_action_just_pressed(character.jump):
 		double_jump_handler()
-	elif Input.is_action_just_pressed(character.down) && !character.onSolidGround && int(character.velocity.y) >= 0:
+	elif Input.is_action_pressed(character.down) && !character.onSolidGround && character.velocity.y >= 0.0 && character.maxFallSpeed != character.maxFallSpeedFastFall:
+		# Mecanicas/fisica: fast fall tambem segurando baixo atraves do apex
 		character.gravity = character.fastFallGravity
 		character.maxFallSpeed = character.maxFallSpeedFastFall
 	elif Input.is_action_just_pressed(character.shield):
@@ -67,7 +72,7 @@ func handle_input(_delta):
 
 func handle_input_disabled(_delta):
 	if !bufferedInput:
-		.buffer_input()
+		super.buffer_input()
 	
 
 func _physics_process(_delta):
@@ -83,13 +88,15 @@ func _physics_process(_delta):
 		elif !character.disableInput:
 			handle_input(_delta)
 			input_movement_physics(_delta)
-			character.velocity = character.move_and_slide(character.velocity)
+			character.set_velocity(character.velocity)
+			character.move_and_slide()
+			character.velocity = character.velocity
 			# Move based on the velocity and snap to the ground.
 				#Fastfall
 		if character.velocity.y > 0 && get_input_direction_y() >= 0.5: 
-			character.set_collision_mask_bit(1,false)
+			character.set_collision_mask_value(2,false)
 		elif character.velocity.y > 0 && get_input_direction_y() < 0.5 && character.platformCollision == null && !character.platformCollisionDisabledTimer.get_time_left():
-			character.set_collision_mask_bit(1,true) 
+			character.set_collision_mask_value(2,true) 
 		if get_input_direction_y() >= 0.5: 
 			character.edgeGrabShape.set_deferred("disabled", true)
 		elif get_input_direction_y() < 0.5 && !character.disabledEdgeGrab: 
@@ -122,8 +129,11 @@ func input_movement_physics(_delta):
 		if check_stage_slide_collide():
 			character.velocity.x = move_toward(character.velocity.x, 0, character.airStopForce * _delta)
 		else:
+			var before = character.velocity.x
 			character.velocity.x += (walk * _delta) * 4
-			
-	character.velocity.x = clamp(character.velocity.x, -character.airMaxSpeed, character.airMaxSpeed)
+			# Auditoria: input nao empurra alem do teto, mas momentum
+			# lancado acima do teto decai pela friccao (sem clamp duro)
+			if absf(before) <= character.airMaxSpeed and absf(character.velocity.x) > character.airMaxSpeed:
+				character.velocity.x = signf(character.velocity.x) * character.airMaxSpeed
 	calculate_vertical_velocity(_delta)
 	

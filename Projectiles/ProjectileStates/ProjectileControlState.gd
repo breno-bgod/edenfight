@@ -6,5 +6,5 @@ func _ready():
 	pass
 	
 func setup(change_state, animationPlayer, projectile):
-	.setup(change_state, animationPlayer, projectile)
+	super.setup(change_state, animationPlayer, projectile)
 

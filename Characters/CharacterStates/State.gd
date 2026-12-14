@@ -23,6 +23,32 @@ var invincibilityFrames
 #hitlag 
 var hitlagTimer = null
 var hitlagAttackedTimer = null
+# Posicao da animacao ao pausar (hitlag). No Godot 3, stop(false)+play()
+# retomava do mesmo ponto; no Godot 4, play() apos pause() pode reiniciar
+# a animacao e re-disparar hitboxes. Guardamos nome+posicao e retomamos
+# com seek para preservar o comportamento.
+var pausedAnimName = ""
+var pausedAnimPos = 0.0
+
+func pause_animation():
+	if animationPlayer.is_playing():
+		pausedAnimName = animationPlayer.current_animation
+		pausedAnimPos = animationPlayer.current_animation_position
+	animationPlayer.pause()
+
+func resume_animation():
+	# Auditoria: guard contra "AnimationPlayer has no current animation"
+	if pausedAnimName != "" and animationPlayer.has_animation(pausedAnimName):
+		animationPlayer.play(pausedAnimName)
+		animationPlayer.seek(pausedAnimPos, true)
+	elif animationPlayer.current_animation != "":
+		animationPlayer.play()
+
+# Frames restantes da animacao atual (9999 se nenhuma tocando).
+func current_animation_frames_left():
+	if animationPlayer.current_animation == "" or !animationPlayer.is_playing():
+		return 9999
+	return int((animationPlayer.get_current_animation_length() - animationPlayer.get_current_animation_position()) * 60)
 #hitStun 
 var hitStunTimer = null
 var hitStunTimerDone = true
@@ -158,22 +184,37 @@ func handle_input_disabled(_delta):
 	pass
 
 func process_movement_physics(_delta):
-	character.velocity.x = move_toward(character.velocity.x, 0, character.groundStopForce * _delta)
+	# Mecanicas/fisica: jump squat preserva o momentum horizontal
+	# (sem friccao durante os 3f de squat, como no genero).
+	if shortHopTimer == null or !shortHopTimer.get_time_left():
+		character.velocity.x = move_toward(character.velocity.x, 0, character.groundStopForce * _delta)
 	calculate_vertical_velocity(_delta)
-	character.velocity = character.move_and_slide(character.velocity)
+	# Mecanicas/fisica: gancho de movimento de especial (ex.: investida)
+	character.special_movement_physics(_delta)
+	character.set_velocity(character.velocity)
+	character.move_and_slide()
+	character.velocity = character.velocity
 	
 func process_movement_physics_air(_delta):
 	character.velocity.x = move_toward(character.velocity.x, 0, character.airStopForce * _delta)
-	character.velocity.x = clamp(character.velocity.x, -character.airMaxSpeed, character.airMaxSpeed)
+	# Auditoria: sem clamp duro em airMaxSpeed — o momentum de um
+	# lancamento decai pela friccao aerea, nao e cortado na hora.
 	calculate_vertical_velocity(_delta)
-	character.velocity = character.move_and_slide(character.velocity)     
+	character.special_movement_physics(_delta)
+	character.set_velocity(character.velocity)
+	character.move_and_slide()
+	character.velocity = character.velocity     
 
 	
 func process_disable_input_direction_influence(_delta):
 	if !hitlagTimer.get_time_left():
 		var xInput = get_input_direction_x()
 		var walk = character.airMaxSpeed * xInput
+		var before = character.velocity.x
 		character.velocity.x += (walk * _delta) *4
+		# Input nao empurra alem do teto; momentum lancado e preservado
+		if xInput != 0 and absf(before) <= character.airMaxSpeed and absf(character.velocity.x) > character.airMaxSpeed:
+			character.velocity.x = signf(character.velocity.x) * character.airMaxSpeed
 	process_movement_physics_air(_delta)
 
 func buffer_input():
@@ -281,6 +322,11 @@ func reset_attributes():
 	
 func switch_to_current_state_again(transitionBufferedInput):
 	self.transitionBufferedInput = transitionBufferedInput
+	# Auditoria: jab bufferizado encadeia o combo (jab1->jab2->jab3);
+	# sem preservar jabCount, o reset abaixo reiniciava sempre no jab1.
+	var keep_jab_count = 0
+	if transitionBufferedInput in [Globals.CharacterAnimations.JAB1, Globals.CharacterAnimations.JAB2, Globals.CharacterAnimations.JAB3]:
+		keep_jab_count = character.jabCount
 	character.shortTurnAround = false
 	character.pushingAction = false
 	character.perfectShieldActivated = false
@@ -290,7 +336,7 @@ func switch_to_current_state_again(transitionBufferedInput):
 	character.toggle_all_hitboxes("off")
 	character.characterShield.disable_shield()
 	character.reset_hitboxes()
-	character.jabCount = 0
+	character.jabCount = keep_jab_count
 	if bufferedAnimation:
 		animationPlayer.play()
 		bufferedAnimation = null
@@ -305,7 +351,9 @@ func switch_to_current_state_again(transitionBufferedInput):
 
 func input_movement_physics(_delta):
 #	character.move_and_slide(character.velocity, Vector2.UP)
-	character.move_and_slide(character.velocity)
+	character.set_velocity(character.velocity)
+	character.move_and_slide()
+	character.velocity
 
 func calculate_vertical_velocity(_delta):
 	character.velocity.y += character.gravity * _delta
@@ -325,8 +373,9 @@ func get_input_direction_y():
 	return Input.get_action_strength(character.down) - Input.get_action_strength(character.up)
 	
 func play_animation(animationToPlay, queue = false):
-#	print("play " +str(animationToPlay) +str(queue))
-	animationPlayer.playback_speed = 1
+	# Auditoria: velocidade de animacao por personagem/golpe (frame
+	# data visual). O Visual3D le o speed_scale e sincroniza o clip 3D.
+	animationPlayer.speed_scale = character.get_anim_speed(animationToPlay)
 	reset_animatedSprite()
 	if queue:
 		animationPlayer.queue(animationToPlay)
@@ -336,7 +385,23 @@ func play_animation(animationToPlay, queue = false):
 		
 func play_attack_animation(animationToPlay, queue = false):
 	character.disableInput = true
-	animationPlayer.playback_speed = 1
+	animationPlayer.speed_scale = character.get_anim_speed(animationToPlay)
+	# Laboratorio: registra o golpe para o contador de frames (F2)
+	character.labAttackName = animationToPlay
+	character.labAttackStartFrame = Engine.get_physics_frames()
+	var lab_anim = animationPlayer.get_animation(animationToPlay)
+	if lab_anim != null:
+		character.labAttackLengthFrames = int(round(lab_anim.length * 60.0 / maxf(animationPlayer.speed_scale, 0.01)))
+	else:
+		character.labAttackLengthFrames = 0
+	# Novo golpe = nova ativacao de hitbox (anti-retrigger)
+	character.clear_hit_registry()
+	# Auditoria: desliga as hitboxes antes do golpe novo. Sem isso, a
+	# forma continua ativa entre jab1->jab2 (a chave disabled=true do
+	# fim do jab1 e a false do inicio do jab2 caem no mesmo frame de
+	# processo) e nenhum area_entered novo dispara — o jab2 errava
+	# mesmo sobreposto. As chaves da animacao religam no tempo certo.
+	character.toggle_all_hitboxes("off")
 	reset_animatedSprite()
 	if queue: 
 		animationPlayer.queue(animationToPlay)
@@ -355,7 +420,7 @@ func reset_interactionareas():
 
 func check_in_air():
 	if character.gravity != 0:
-		if !character.get_slide_count():
+		if !character.get_slide_collision_count():
 			if character.velocity.x == 0: 
 				character.velocity.x = character.stopAreaVelocity.x
 			character.jumpCount = 1
@@ -363,7 +428,7 @@ func check_in_air():
 	return false
 	
 func check_ground_platform_collision(platformCollisionDisabledTimerRunning = 0):
-	if character.velocity.y >= 0 && character.get_slide_count():
+	if character.velocity.y >= 0 && character.get_slide_collision_count():
 		var collision = character.get_slide_collision(0)
 		if ((collision.get_collider().is_in_group("Platform")\
 		&& platformCollisionDisabledTimerRunning == 0)\
@@ -415,7 +480,6 @@ func on_shorthop_timeout():
 	shortHop = false
 		
 func process_jump():
-#	print("no buffer input jumping")
 	inMovementLag = false
 	character.queueFreeFall = true
 	character.jumpCount += 1
@@ -424,22 +488,16 @@ func process_jump():
 		character.velocity.y = -character.shortHopSpeed
 	else: 
 		character.velocity.y = -character.jumpSpeed
-	if character.currentMoveDirection == Globals.MoveDirection.RIGHT:
-		if inMovementLag && get_input_direction_x() > 0:
-			character.velocity.x = get_input_direction_x()*character.airMaxSpeed
-		elif get_input_direction_x() > 0:
-			character.velocity.x = get_input_direction_x()*character.airMaxSpeed
-		elif get_input_direction_x() < 0:
-			animationToPlay = "backflip"
-			character.velocity.x = get_input_direction_x()*character.airMaxSpeed
-	elif character.currentMoveDirection == Globals.MoveDirection.LEFT:
-		if inMovementLag && get_input_direction_x() < 0:
-			character.velocity.x = -get_input_direction_x()*character.airMaxSpeed
-		elif get_input_direction_x() < 0:
-			character.velocity.x = -1 * character.airMaxSpeed
-		elif get_input_direction_x() > 0:
-			animationToPlay = "backflip"
-			character.velocity.x = character.airMaxSpeed
+	# Auditoria: o pulo preserva o momentum horizontal (correr a 600 e
+	# pular nao freia para 500). Backflip so quando o input e contrario
+	# ao facing; parado, o input da um impulso inicial parcial.
+	var x_in = get_input_direction_x()
+	var facing_sign = 1.0 if character.currentMoveDirection == Globals.MoveDirection.RIGHT else -1.0
+	if x_in != 0 and signf(x_in) != facing_sign:
+		animationToPlay = "backflip"
+		character.velocity.x = x_in * character.airMaxSpeed * 0.7
+	elif absf(character.velocity.x) < 1.0 and x_in != 0:
+		character.velocity.x = x_in * character.airMaxSpeed * 0.5
 	play_animation(animationToPlay)
 	character.disableInput = false
 	if character.velocity.x == 0: 
@@ -452,20 +510,13 @@ func process_shorthop_attack():
 	character.queueFreeFall = true
 	character.jumpCount += 1
 	character.velocity.y = -character.shortHopSpeed
-	if character.currentMoveDirection == Globals.MoveDirection.RIGHT:
-		if inMovementLag && get_input_direction_x() > 0:
-			character.velocity.x = get_input_direction_x()*character.airMaxSpeed
-		elif get_input_direction_x() > 0:
-			character.velocity.x = get_input_direction_x()*character.airMaxSpeed
-		elif get_input_direction_x() < 0:
-			character.velocity.x = get_input_direction_x()*character.airMaxSpeed
-	elif character.currentMoveDirection == Globals.MoveDirection.LEFT:
-		if inMovementLag && get_input_direction_x() < 0:
-			character.velocity.x = get_input_direction_x()*character.airMaxSpeed
-		elif get_input_direction_x() < 0:
-			character.velocity.x = get_input_direction_x()* character.airMaxSpeed
-		elif get_input_direction_x() > 0:
-			character.velocity.x = get_input_direction_x()*character.airMaxSpeed
+	# Auditoria: preserva momentum (ver process_jump)
+	var x_in = get_input_direction_x()
+	var facing_sign = 1.0 if character.currentMoveDirection == Globals.MoveDirection.RIGHT else -1.0
+	if x_in != 0 and signf(x_in) != facing_sign:
+		character.velocity.x = x_in * character.airMaxSpeed * 0.7
+	elif absf(character.velocity.x) < 1.0 and x_in != 0:
+		character.velocity.x = x_in * character.airMaxSpeed * 0.5
 	if character.velocity.x == 0: 
 		character.velocity.x = character.stopAreaVelocity.x
 	character.change_state(Globals.CharacterState.ATTACKAIR, bufferedInput)
@@ -504,7 +555,7 @@ func on_invincibility_timeout():
 func create_hitlag_timer(waitTime):
 	if !hitlagTimer.get_time_left():
 	#	character.toggle_all_hitboxes("off")
-		animationPlayer.stop(false)
+		pause_animation()
 		gravity_on_off("off")
 		character.initLaunchVelocity = character.velocity
 		character.velocity = Vector2.ZERO
@@ -523,7 +574,7 @@ func on_hitlag_timeout():
 	|| character.smashAttack:
 		character.superArmourOn = false
 	elif !bufferedAnimation:
-		animationPlayer.play()
+		resume_animation()
 	character.check_move_connected_interaction()
 	character.disableInputDI = character.backUpDisableInputDI
 	character.disableInput = character.backUpDisableInput
@@ -537,7 +588,7 @@ func create_hitlagAttacked_timer(waitTime):
 		character.smashAttack = null
 		hitStunTimer.stop()
 		hitStunTimerDone = true
-		animationPlayer.stop(false)
+		pause_animation()
 		character.velocity = Vector2.ZERO
 		character.disableInput = true
 		character.backUpDisableInputDI = character.disableInputDI
@@ -549,7 +600,7 @@ func on_hitlagAttacked_timeout():
 	gravity_on_off("on")
 	attackedInitLaunchAngle = atan2(character.initLaunchVelocity.y, character.initLaunchVelocity.x)
 	character.velocity = character.initLaunchVelocity
-	animationPlayer.play()
+	resume_animation()
 	character.disableInputDI = character.backUpDisableInputDI
 	if character.currentState == Globals.CharacterState.GROUND && character.perfectShieldActivated:
 		character.initLaunchVelocity = Vector2.ZERO
@@ -569,9 +620,10 @@ func on_hitstun_timeout():
 	character.disableInput = false
 	if character.shortHitStun: 
 		if character.onSolidGround:
-			pass
-#			character.applyLandingLag = character.normalLandingLag
-#			character.change_state(Globals.CharacterState.GROUND)
+			# Auditoria: hitstun leve no chao termina em GROUND (acionavel).
+			# O template tinha esta transicao comentada e o personagem
+			# ficava preso em HITSTUNGROUND ate apertar um getup.
+			character.change_state(Globals.CharacterState.GROUND)
 		else:
 			character.change_state(Globals.CharacterState.AIR)
 	else: 
@@ -607,12 +659,16 @@ func double_jump_handler():
 		play_animation("doublejump")
 		reset_gravity()
 		character.disableInput = false
-		character.velocity.y = -character.jumpSpeed
+		# Mecanicas/fisica: double jump proprio (um pouco mais fraco)
+		character.velocity.y = -(character.doubleJumpSpeed if character.doubleJumpSpeed > 0 else character.jumpSpeed)
 		if check_stage_slide_collide(true):
-#			character.velocity.x = 0
 			character.velocity.y *=2
 		else:
-			character.velocity.x = character.airMaxSpeed * xInput 
+			# Auditoria: double jump direciona sem apagar todo o momentum
+			if xInput != 0:
+				character.velocity.x = xInput * character.airMaxSpeed * 0.85
+			else:
+				character.velocity.x *= 0.6
 			
 
 func double_jump_attack_handler():
@@ -622,10 +678,12 @@ func double_jump_attack_handler():
 		reset_gravity()
 		character.velocity.y = -character.jumpSpeed
 		if check_stage_slide_collide(true):
-#			character.velocity.x = 0
 			character.velocity.y *=2
 		else:
-			character.velocity.x = character.airMaxSpeed * xInput 
+			if xInput != 0:
+				character.velocity.x = xInput * character.airMaxSpeed * 0.85
+			else:
+				character.velocity.x *= 0.6
 
 func initialize_superarmour():
 	if character.currentAttack && !character.is_currentAttack_itemthrow():

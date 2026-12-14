@@ -1,8 +1,8 @@
 extends Node2D
 
-onready var uiControl = preload("res://CharacterSelect/UIControl.tscn")
-onready var characterSelectGUI = get_node("CharacterSelectGUI")
-onready var gameStartContainer = get_node("GameStartContainer")
+@onready var uiControl = preload("res://CharacterSelect/UIControl.tscn")
+@onready var characterSelectGUI = get_node("CharacterSelectGUI")
+@onready var gameStartContainer = get_node("GameStartContainer")
 
 var setupControls = []
 
@@ -29,7 +29,7 @@ func check_action_event(event):
 				return
 
 func spawn_uiControl(control):
-	var newUiControl = uiControl.instance()
+	var newUiControl = uiControl.instantiate()
 	add_child(newUiControl)
 	newUiControl.setup(control, currentPlayerNumber)
 	newUiControl.characterContainer = spawn_character_container(newUiControl)

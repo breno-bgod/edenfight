@@ -3,11 +3,10 @@ extends Projectile
 class_name Arrow
 
 func _ready():
-	var file = File.new()
-	file.open("res://Projectiles/Arrow/ArrowAttack.json", file.READ)
-	var jsondata = JSON.parse(file.get_as_text())
+	super()
+	var file = FileAccess.open("res://Projectiles/Arrow/ArrowAttack.json", FileAccess.READ)
+	attackData = JSON.parse_string(file.get_as_text())
 	file.close()
-	attackData = jsondata.get_result()
 	change_state(Globals.ProjectileState.SHOOT)
 	
 func set_base_stats(parentNode, originalOwner):
@@ -25,16 +24,18 @@ func set_base_stats(parentNode, originalOwner):
 	ttlTimeoutAction = Globals.ProjectileState.DESTROYED
 	create_projectileTTL_timer(ttlFrames)
 	airMaxSpeed = clamp(airMaxSpeed * currentCharge *1.3, -baseAirMaxSpeed, baseAirMaxSpeed)
-	.set_base_stats(parentNode, originalOwner)
+	super.set_base_stats(parentNode, originalOwner)
 	
 func process_projectile_physics(_delta):
 	velocity.x = move_toward(velocity.x, 0, airStopForce * _delta)
 	velocity.x = clamp(velocity.x, -airMaxSpeed, airMaxSpeed)
 	calculate_vertical_velocity(_delta)
-	velocity = move_and_slide(velocity)  
+	set_velocity(velocity)
+	move_and_slide()
+	velocity = velocity  
 	
 func _physics_process(_delta):
-	._physics_process(_delta)
+	super._physics_process(_delta)
 #	print(projectileTTLTimer.get_time_left()*60)
 
 

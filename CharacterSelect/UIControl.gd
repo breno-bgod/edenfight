@@ -1,4 +1,4 @@
-extends KinematicBody2D
+extends CharacterBody2D
 
 var characterSelect = null
 
@@ -15,7 +15,7 @@ var selectSkinFw = null
 var selectSkinBw = null
 var startGame = null
 
-var velocity = Vector2.ZERO
+# velocity: propriedade nativa do CharacterBody2D (Godot 4)
 var acceleration = 10
 var stopForce = 100
 
@@ -25,7 +25,7 @@ var selectedCharacter = null
 var characterContainer = null
 var controls = null
 
-onready var characterToken = preload("res://CharacterSelect/CharacterToken.tscn")
+@onready var characterToken = preload("res://CharacterSelect/CharacterToken.tscn")
 var setToken = null
 
 var enableStartGame = false
@@ -167,7 +167,7 @@ func remove_preview_character():
 	return false
 	
 func create_character_token():
-	var newToken = characterToken.instance()
+	var newToken = characterToken.instantiate()
 	characterSelect.add_child(newToken)
 	newToken.set_deferred("global_position", self.global_position)
 	setToken = newToken

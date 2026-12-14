@@ -37,4 +37,4 @@ func set_character_icon():
 func set_character_name():
 	var characterNameLabel = get_node("CharacterName")
 	var characterName = characterDataGetter.get_character_name()
-	characterNameLabel.set_bbcode("[center]"+str(characterName)+"[/center]")
+	characterNameLabel.text = "[center]"+str(characterName)+"[/center]"

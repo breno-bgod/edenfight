@@ -2,37 +2,41 @@ extends State
 
 class_name AirDodgeState
 
-var neutralAirDodgeDuration = 45.0
-var upAirDodgeDuration = 45.0
-var downAirDodgeDuration = 45.0
-var leftAirDodgeDuration = 45.0
-var rightAirDodgeDuration = 45.0
-var directionallyUpAirDodgeDuration = 45.0
-var directionallyDownAirDodgeDuration = 45.0
+# Mecanicas/fisica: totais do genero (neutro ~49f, direcional ~55f)
+var neutralAirDodgeDuration = 48.0
+var upAirDodgeDuration = 55.0
+var downAirDodgeDuration = 55.0
+var leftAirDodgeDuration = 55.0
+var rightAirDodgeDuration = 55.0
+var directionallyUpAirDodgeDuration = 55.0
+var directionallyDownAirDodgeDuration = 55.0
 var currentAirDodgeDuration = 0.0
 
 var neutralInvincibilityFrames = 27.0
-var neutralInvincibilityStartFrame = 2.0
+var neutralInvincibilityStartFrame = 3.0
 var directionalInvincibilityFrames = 20.0
 var directionalInvincibilityStartFrame = 3.0
 
 var airDodgeTimer = null
 var invincibilityTimerStarted = false
 
-var airDodgeLandingLag = 20.0
+# Mecanicas/fisica: landing lag do genero (neutro 10-12f, direcional 18f)
+var airDodgeLandingLag = 12.0
+var airDodgeDirectionalLandingLag = 18.0
 
 func _ready():
+	super()
 	airDodgeTimer = Globals.create_timer("on_airDodgeTimer_timeout", "AirDodgeTimer", self)
 	get_airDodge_angle()
 	reset_gravity()
 	play_animation("airdodge_neutral")
 
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	if character.platformCollisionDisabledTimer.get_time_left():
-		character.call_deferred("set_collision_mask_bit",1,false)
+		character.call_deferred("set_collision_mask_value",2,false)
 	else:
-		character.call_deferred("set_collision_mask_bit",1,true)
+		character.call_deferred("set_collision_mask_value",2,true)
 	character.edgeGrabShape.set_deferred("disabled", true)
 	character.airdodgeAvailable = false
 	
@@ -51,7 +55,7 @@ func handle_input_disabled(_delta):
 	
 func buffer_input():
 	if bufferedInput == null: 
-		.buffer_input()
+		super.buffer_input()
 	
 func _physics_process(_delta):
 	if !stateDone:
@@ -69,7 +73,7 @@ func _physics_process(_delta):
 			invincibilityTimer.stop()
 			on_invincibility_timeout()
 			character.onSolidGround = solidGroundCollision
-			character.applyLandingLag = airDodgeLandingLag
+			character.applyLandingLag = airDodgeDirectionalLandingLag if character.currentAirDodgeType == Globals.AirDodgeType.DIRECTIONAL else airDodgeLandingLag
 			if enable_player_input():
 				character.change_state(Globals.CharacterState.GROUND)
 #		print(round(airDodgeTimer.get_time_left()*60.0))

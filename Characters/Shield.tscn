@@ -1,6 +1,6 @@
 [gd_scene load_steps=4 format=2]
 
-[ext_resource path="res://Characters/ShieldSprite/shield.png" type="Texture" id=1]
+[ext_resource path="res://Characters/ShieldSprite/shield.png" type="Texture2D" id=1]
 [ext_resource path="res://Characters/Shield.gd" type="Script" id=2]
 
 [sub_resource type="SpriteFrames" id=1]
@@ -16,6 +16,6 @@ visible = false
 scale = Vector2( 0.8, 0.8 )
 script = ExtResource( 2 )
 
-[node name="ShieldSprite" type="AnimatedSprite" parent="."]
+[node name="ShieldSprite" type="AnimatedSprite2D" parent="."]
 frames = SubResource( 1 )
 animation = "shield"

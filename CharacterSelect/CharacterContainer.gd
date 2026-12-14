@@ -2,15 +2,15 @@ extends MarginContainer
 
 class_name CharacterContainer
 
-onready var characterIcon = get_node("HBoxContainer/MarginContainer/CharacterIcon")
-onready var characterLogo = get_node("HBoxContainer/MarginContainer2/VBoxContainer2/CharacterLogo")
-onready var charactername = get_node("HBoxContainer/MarginContainer2/VBoxContainer/MarginContainer/CharacterName")
-onready var playerName = get_node("HBoxContainer/MarginContainer2/VBoxContainer/MarginContainer2/PlayerName")
-onready var playerNumber = get_node("HBoxContainer/MarginContainer2/VBoxContainer/MarginContainer3/PlayerNumber")
+@onready var characterIcon = get_node("HBoxContainer/MarginContainer/CharacterIcon")
+@onready var characterLogo = get_node("HBoxContainer/MarginContainer2/VBoxContainer2/CharacterLogo")
+@onready var charactername = get_node("HBoxContainer/MarginContainer2/VBoxContainer/MarginContainer/CharacterName")
+@onready var playerName = get_node("HBoxContainer/MarginContainer2/VBoxContainer/MarginContainer2/PlayerName")
+@onready var playerNumber = get_node("HBoxContainer/MarginContainer2/VBoxContainer/MarginContainer3/PlayerNumber")
 
-onready var playerNamesPopUp = get_node("HBoxContainer/MarginContainer2/VBoxContainer/MarginContainer2/PlayerName/PlayerNamesPopUp")
-onready var playerNameSelectAres = get_node("HBoxContainer/MarginContainer2/VBoxContainer/MarginContainer2/PlayerName/PlayerNameSelectArea")
-onready var playerNameList = get_node("HBoxContainer/MarginContainer2/VBoxContainer/MarginContainer2/PlayerName/PlayerNamesPopUp/ItemList")
+@onready var playerNamesPopUp = get_node("HBoxContainer/MarginContainer2/VBoxContainer/MarginContainer2/PlayerName/PlayerNamesPopUp")
+@onready var playerNameSelectAres = get_node("HBoxContainer/MarginContainer2/VBoxContainer/MarginContainer2/PlayerName/PlayerNameSelectArea")
+@onready var playerNameList = get_node("HBoxContainer/MarginContainer2/VBoxContainer/MarginContainer2/PlayerName/PlayerNamesPopUp/ItemList")
 
 #player name select variables
 var enablePlayerNameSelect = false
@@ -28,7 +28,7 @@ func _ready():
 func _process(delta):
 	if enablePlayerNameSelect:
 		handle_player_name_select()
-	elif !enablePlayerSelectCount.empty():
+	elif !enablePlayerSelectCount.is_empty():
 		handle_player_select_input()
 		
 func handle_player_name_select():
@@ -51,7 +51,7 @@ func handle_player_name_select():
 			playerNameList.select(playerNameSelectedItem)
 			playerNameSelectPopedUp = true
 			playerNamesPopUp.popup()
-			playerNamesPopUp.rect_position = playerNameSelectAres.global_position
+			playerNamesPopUp.position = playerNameSelectAres.global_position
 			var allPlayerNames = playerNamesPopUp.get_child(0).get_children()
 	elif Input.is_action_just_pressed(uiController.cancel):
 		playerNameSelectedItem = 0
@@ -100,16 +100,11 @@ func set_logo(characterLogo):
 	self.characterLogo.set_texture(characterLogo)
 	
 func set_character_name(characterName):
-	self.charactername.set_bbcode("[center]"+str(characterName)+"[/center]")
-	
+	self.charactername.text = "[center]"+str(characterName)+"[/center]"
 func set_player_name(playerName):
-	self.playerName.set_bbcode("[center]"+str(playerName)+"[/center]")
-	
+	self.playerName.text = "[center]"+str(playerName)+"[/center]"
 func set_player_number(playerNumber):
-	self.playerNumber.set_bbcode("[center]"+str(playerNumber)+"[/center]")
-
-
-
+	self.playerNumber.text = "[center]"+str(playerNumber)+"[/center]"
 func _on_PlayerNameSelectArea_body_entered(body):
 	if body == uiController: 
 		enablePlayerNameSelect = true
@@ -122,7 +117,7 @@ func _on_PlayerNameSelectArea_body_exited(body):
 #update popupcontainer and uinode position if new charactercontainer spawns
 func update_positions():
 	if playerNameSelectPopedUp:
-		playerNamesPopUp.rect_position = playerNameSelectAres.global_position
+		playerNamesPopUp.position = playerNameSelectAres.global_position
 		uiController.global_position = playerNameSelectAres.global_position
 	
 

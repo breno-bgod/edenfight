@@ -3,17 +3,18 @@ extends State
 class_name CounterState
 
 func _ready():
+	super()
 	play_attack_animation("counter")
 	create_invincibility_timer(character.counterInvincibilityFrames)
 	character.bufferedCounterDamage *= character.counterDamageMultiplier
 	
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	character.currentAttack = Globals.CharacterAnimations.COUNTER
 
 func handle_input_disabled(_delta):
 	if !bufferedInput == null: 
-		.buffer_input()
+		super.buffer_input()
 		
 func manage_buffered_input():
 	if character.onSolidGround:

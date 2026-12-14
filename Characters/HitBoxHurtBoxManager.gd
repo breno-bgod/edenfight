@@ -13,7 +13,7 @@ func add_connected_hurtbox(attackingObject, attackedObject, hbType):
 	allConnectedHurtBoxes.append([attackingObject, attackedObject, hbType])
 
 func match_connected_hit_hurtboxes():
-	while !allConnectedHurtBoxes.empty():
+	while !allConnectedHurtBoxes.is_empty():
 		for hitObject in allConnectedHitboxes: 
 			for hurtObject in allConnectedHurtBoxes:
 				if hurtObject[0] == hitObject[0]\
@@ -31,6 +31,14 @@ func _process(delta):
 
 func apply_attack_connected(attackingObjectArray, attackedObject):
 	var attackingObject = attackingObjectArray[0]
+	# Mecanicas/fisica: investida Despertada (Bruto) atravessa projeteis —
+	# o projetil e destruido e nao causa dano nem hitlag.
+	if attackingObject.is_in_group("Projectile") and attackedObject.is_in_group("Character") and attackedObject.projectileIntangible:
+		attackingObject.change_state(Globals.ProjectileState.DESTROYED)
+		return
+	if attackedObject.is_in_group("Projectile") and attackingObject.is_in_group("Character") and attackingObject.projectileIntangible:
+		attackedObject.change_state(Globals.ProjectileState.DESTROYED)
+		return
 	var hitboxType = attackingObjectArray[1]
 	var attackDamage = attackingObjectArray[2]
 	var hitStun = attackingObjectArray[3]
@@ -46,10 +54,17 @@ func apply_attack_connected(attackingObjectArray, attackedObject):
 	if attackedObject.is_in_group("Character"):
 		if attackedObject.currentState == Globals.CharacterState.SHIELD\
 		|| attackedObject.currentState == Globals.CharacterState.SHIELDSTUN:
-			attackedObject.is_attacked_in_shield_calculations(attackDamage, shieldStunMultiplier, shieldDamage,  attackingObject.global_position)
+			attackedObject.is_attacked_in_shield_calculations(attackDamage, shieldStunMultiplier, shieldDamage, attackingObject)
 		elif attackedObject.perfectShieldActivated:
 			attackedObject.is_attacked_calculations_perfect_shield()
 		else:
+			# Auditoria: rage (guardar a % do atacante), staleness e Essencia
+			if attackingObject.is_in_group("Character"):
+				attackedObject.lastAttackerPercent = attackingObject.damagePercent
+				attackingObject.push_stale(attackingObject.currentAttack)
+				attackingObject.add_essence(attackDamage * 1.0)
+				if attackingObject.currentAttack in [Globals.CharacterAnimations.FSMASH, Globals.CharacterAnimations.UPSMASH, Globals.CharacterAnimations.DSMASH]:
+					attackingObject.add_essence(3.0)
 			manage_hurtbox_special_interactions_character(attackingObject, attackedObject, specialHitBoxEffects, attackDamage)
 			attackedObject.is_attacked_calculations(attackDamage, hitStun, launchAngle, launchVectorInversion, launchVelocity, weightLaunchVelocity, knockBackScaling,  attackingObject.global_position)
 	elif attackedObject.is_in_group("Projectile"):
@@ -58,8 +73,9 @@ func apply_attack_connected(attackingObjectArray, attackedObject):
 	calculate_hitlag_frames_connected(attackingObject, attackedObject, attackDamage, hitlagMultiplier, launchVelocity, weightLaunchVelocity)
 	
 func calculate_hitlag_frames_connected(attackingObject, attackedObject, attackDamage, hitlagMultiplier, launchVelocity, weightLaunchVelocity):
-	var attackingObjectHitlag = floor((attackDamage*0.65+4)*hitlagMultiplier + (attackingObject.state.hitlagTimer.get_time_left()*60))
-	var attackedObjectHitlag = floor((attackDamage*0.65+4)*hitlagMultiplier + (attackedObject.state.hitlagTimer.get_time_left()*60))
+	# Auditoria: hitlag do genero (dano*0.65 + 6, teto 30f); era +4 sem teto
+	var attackingObjectHitlag = mini(int(floor((attackDamage*0.65+6)*hitlagMultiplier)) + int(attackingObject.state.hitlagTimer.get_time_left()*60), 30)
+	var attackedObjectHitlag = mini(int(floor((attackDamage*0.65+6)*hitlagMultiplier)) + int(attackedObject.state.hitlagTimer.get_time_left()*60), 30)
 	if attackedObject.is_in_group("Character"):
 		if attackedObject.currentState == Globals.CharacterState.SHIELD\
 		|| attackedObject.perfectShieldActivated:

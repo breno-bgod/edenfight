@@ -1,4 +1,4 @@
-extends KinematicBody2D
+extends CharacterBody2D
 
 class_name Projectile
 
@@ -8,7 +8,7 @@ var currentAttack = null
 var currentMoveDirection = null
 var grabAble = false
 var damage = 0.0
-var velocity = Vector2.ZERO
+# velocity: propriedade nativa do CharacterBody2D (Godot 4)
 var bounceVelocity = 0.0
 var deleteOnImpact = false
 var canHitSelf = false
@@ -18,8 +18,8 @@ var state_factory = null
 var state = null
 var stateChangedThisFrame = false
 #animations 
-onready var animatedSprite = get_node("AnimatedSprite")
-onready var animationPlayer = get_node("AnimatedSprite/AnimationPlayer")
+@onready var animatedSprite = get_node("AnimatedSprite2D")
+@onready var animationPlayer = get_node("AnimatedSprite2D/AnimationPlayer")
 #json data
 var attackData = null
 var attackDataEnum
@@ -45,7 +45,7 @@ var onSolidGround = null
 #parent 
 var parentNode = null
 #hitboxes and hurtboxes 
-onready var projectilecollider = get_node("ProjectileCollider")
+@onready var projectilecollider = get_node("ProjectileCollider")
 #interactionobject
 var projectileSpecialInteraction = null
 #original owner 
@@ -59,7 +59,7 @@ var projectileThrown = false
 #projectile already caught 
 var projectileCaughtThisFrame = false
 #hitboxes 
-onready var neutralHitbox = get_node("AnimatedSprite/HitBoxes/HitBoxNeutralArea/Neutral")
+@onready var neutralHitbox = get_node("AnimatedSprite2D/HitBoxes/HitBoxNeutralArea/Neutral")
 #impact or destroy(no hitbox) on ttl timeout
 var ttlTimeoutAction = Globals.ProjectileState.DESTROYED
 var ttlFrames = 10.0
@@ -87,11 +87,11 @@ var addChargeKnockBackGrowth = 0.0
 var multiObjectsConnected = false 
 
 func _ready():
-	self.set_collision_mask_bit(0,false)
-	self.set_collision_mask_bit(1,true)
-	self.set_collision_mask_bit(2,true)
+	self.set_collision_mask_value(1,false)
+	self.set_collision_mask_value(2,true)
+	self.set_collision_mask_value(3,true)
 	attackDataEnum = Globals.ProjectileAnimations
-	animationPlayer.set_animation_process_mode(0)
+	animationPlayer.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
 	state_factory = ProjectileStateFactory.new()
 	projectileTTLTimer = Globals.create_timer("on_projectileTTL_timeout", "ProjectileTTLTimer", self)
 	set_scale(Vector2(1,1))
@@ -108,7 +108,7 @@ func set_base_stats(parentNode, originalOwner):
 		Globals.MoveDirection.RIGHT:
 			velocity = Vector2(airMaxSpeed,0)
 	currentMoveDirection = parentNode.currentMoveDirection
-	set_collision_mask_bit(0,false)
+	set_collision_mask_value(1,false)
 	if !canHitSelf: 
 		self.parentNode = parentNode
 		self.originalOwner = originalOwner
@@ -143,7 +143,7 @@ func change_state(new_state):
 #	if state.get_parent():
 #		print("currentstate " +str(currentState) + " new state " +str(new_state))
 #		print("state " +str(Globals.CharacterState.keys()[changeToState]) + " already has parent " +str(state.get_parent()))
-	state.setup(funcref(self, "change_state"),animationPlayer, self)
+	state.setup(Callable(self, "change_state"),animationPlayer, self)
 	currentState = changeToState
 	add_child(state)
 	
@@ -164,7 +164,9 @@ func manage_projectile_physics(_delta):
 func process_projectile_physics(_delta):
 	velocity.x = clamp(velocity.x, -airMaxSpeed, airMaxSpeed)
 	calculate_vertical_velocity(_delta)
-	velocity = move_and_slide(velocity)     
+	set_velocity(velocity)
+	move_and_slide()
+	velocity = velocity     
 	
 func process_projectile_physics_thrown(_delta):
 	if onSolidGround:
@@ -174,7 +176,9 @@ func process_projectile_physics_thrown(_delta):
 		velocity.x = move_toward(velocity.x, 0, airStopForce * _delta)
 	calculate_vertical_velocity(_delta)
 	velocity.x = clamp(velocity.x, -airMaxSpeed, airMaxSpeed)
-	velocity = move_and_slide(velocity)   
+	set_velocity(velocity)
+	move_and_slide()
+	velocity = velocity   
 
 func calculate_vertical_velocity(_delta):
 	velocity.y += gravity * _delta
@@ -215,14 +219,14 @@ func handle_effect_reflect_attacked(interactionType, interactionObject, attackin
 	return true
 
 func check_ground_platform_collision():
-	if velocity.y >= 0 && get_slide_count():
+	if velocity.y >= 0 && get_slide_collision_count():
 		var collision = get_slide_collision(0)
 		if (collision.get_collider().is_in_group("Platform")\
 		|| collision.get_collider().is_in_group("Ground"))\
 		&& check_max_ground_radians(collision):
 			platformCollision = collision.get_collider()
 			return platformCollision
-	if get_slide_count():
+	if get_slide_collision_count():
 		var collision = get_slide_collision(0)
 		if collision.get_collider().is_in_group("Ground"):
 			platformCollision = collision.get_collider()
@@ -251,7 +255,7 @@ func _on_AnimationPlayer_animation_finished(anim_name):
 func toggle_all_hitboxes(onOff):
 	match onOff: 
 		"on":
-			for areaHitbox in $AnimatedSprite/HitBoxes.get_children():
+			for areaHitbox in $AnimatedSprite2D/HitBoxes.get_children():
 				for hitbox in areaHitbox.get_children():
 					if hitbox is CollisionShape2D:
 						#todo: maybe change this to handle special hitboxes differently
@@ -259,7 +263,7 @@ func toggle_all_hitboxes(onOff):
 							hitbox.set_deferred('disabled',false)
 		"off":
 			backupDisabledHitboxes.clear()
-			for areaHitbox in $AnimatedSprite/HitBoxes.get_children():
+			for areaHitbox in $AnimatedSprite2D/HitBoxes.get_children():
 				for hitbox in areaHitbox.get_children():
 					if hitbox is CollisionShape2D:
 						if !hitbox.is_disabled():

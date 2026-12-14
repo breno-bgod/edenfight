@@ -13,8 +13,8 @@ tracks/0/loop_wrap = true
 tracks/0/imported = false
 tracks/0/enabled = true
 tracks/0/keys = {
-"times": PoolRealArray( 0, 1 ),
-"transitions": PoolRealArray( 1, 1 ),
+"times": PackedFloat32Array( 0, 1 ),
+"transitions": PackedFloat32Array( 1, 1 ),
 "update": 0,
 "values": [ Vector2( -8, -603 ), Vector2( -8, 0 ) ]
 }
@@ -28,8 +28,8 @@ tracks/0/loop_wrap = true
 tracks/0/imported = false
 tracks/0/enabled = true
 tracks/0/keys = {
-"times": PoolRealArray( 0, 1 ),
-"transitions": PoolRealArray( 1, 1 ),
+"times": PackedFloat32Array( 0, 1 ),
+"transitions": PackedFloat32Array( 1, 1 ),
 "update": 0,
 "values": [ Vector2( 0, 216 ), Vector2( 0, 0 ) ]
 }
@@ -41,38 +41,38 @@ script = ExtResource( 4 )
 anims/slide_in_gui = SubResource( 1 )
 anims/slide_in_overlay = SubResource( 2 )
 
-[node name="WinnerPosition" type="Position2D" parent="."]
+[node name="WinnerPosition" type="Marker2D" parent="."]
 position = Vector2( 576, 256 )
 
 [node name="Triangle" type="Polygon2D" parent="."]
 position = Vector2( 0, 216 )
 color = Color( 0, 0, 0, 1 )
-polygon = PoolVector2Array( 0, 384, 1024, 600, 0, 600 )
+polygon = PackedVector2Array( 0, 384, 1024, 600, 0, 600 )
 
-[node name="LoserPosition1" type="Position2D" parent="Triangle"]
+[node name="LoserPosition1" type="Marker2D" parent="Triangle"]
 visible = false
 position = Vector2( 256, 462 )
 
 [node name="Polygon2D" type="Polygon2D" parent="Triangle/LoserPosition1"]
 position = Vector2( 0, -12.625 )
 scale = Vector2( 1, 1.0625 )
-polygon = PoolVector2Array( -64, -30, 72, -54, 80, 13.7647, 72, 58, -64, 74, -72, 21.2941 )
+polygon = PackedVector2Array( -64, -30, 72, -54, 80, 13.7647, 72, 58, -64, 74, -72, 21.2941 )
 
-[node name="LoserPosition2" type="Position2D" parent="Triangle"]
+[node name="LoserPosition2" type="Marker2D" parent="Triangle"]
 visible = false
 position = Vector2( 448, 470 )
 
 [node name="Polygon2D2" type="Polygon2D" parent="Triangle/LoserPosition2"]
 scale = Vector2( 1, 1.0625 )
-polygon = PoolVector2Array( -64, -30, 72, -54, 80, 13.7647, 72, 58, -64, 74, -72, 21.2941 )
+polygon = PackedVector2Array( -64, -30, 72, -54, 80, 13.7647, 72, 58, -64, 74, -72, 21.2941 )
 
-[node name="LoserPosition3" type="Position2D" parent="Triangle"]
+[node name="LoserPosition3" type="Marker2D" parent="Triangle"]
 visible = false
 position = Vector2( 642, 490 )
 
 [node name="Polygon2D3" type="Polygon2D" parent="Triangle/LoserPosition3"]
 scale = Vector2( 1, 1.0625 )
-polygon = PoolVector2Array( -64, -30, 72, -54, 80, 13.7647, 72, 58, -64, 74, -72, 21.2941 )
+polygon = PackedVector2Array( -64, -30, 72, -54, 80, 13.7647, 72, 58, -64, 74, -72, 21.2941 )
 
 [node name="ResultGUINode" type="Node2D" parent="."]
 position = Vector2( -8, -603 )
@@ -81,6 +81,6 @@ z_index = 11
 [node name="ResultScreenUI" parent="ResultGUINode" instance=ExtResource( 1 )]
 anchor_left = 1.0
 anchor_bottom = 0.0
-margin_left = 120.0
-margin_right = 914.0
-margin_bottom = 600.0
+offset_left = 120.0
+offset_right = 914.0
+offset_bottom = 600.0

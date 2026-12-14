@@ -1,12 +1,12 @@
-extends KinematicBody2D
+extends CharacterBody2D
 
 
-onready var stopAreaRight = $StopAreas/StopAreaRight
-onready var stopAreaLeft = $StopAreas/StopAreaLeft
-onready var collisionArea = $CollisionDetectionArea
-onready var checkYPoint = $CheckYPoint
-onready var collisionEdgeDetectionLeft = $PlatformEdgeCollision/EdgeCollisionAreaLeft
-onready var collisionEdgeDetectionRight = $PlatformEdgeCollision/EdgeCollisionAreaRight
+@onready var stopAreaRight = $StopAreas/StopAreaRight
+@onready var stopAreaLeft = $StopAreas/StopAreaLeft
+@onready var collisionArea = $CollisionDetectionArea
+@onready var checkYPoint = $CheckYPoint
+@onready var collisionEdgeDetectionLeft = $PlatformEdgeCollision/EdgeCollisionAreaLeft
+@onready var collisionEdgeDetectionRight = $PlatformEdgeCollision/EdgeCollisionAreaRight
 var collidingBodies = []
 var collidingEdgeBodies = []
 var platformNormalVector = Vector2(0,-1)
@@ -24,7 +24,7 @@ func _on_CollisionDetectionArea_body_entered(body):
 	if body.is_in_group("Character") && body.velocity.y < 0:
 		collidingBodies.append(body)
 		body.platformCollision = self
-		body.set_collision_mask_bit(1,false)
+		body.set_collision_mask_value(2,false)
 	elif body.is_in_group("Character") && body.velocity.y >= 0:
 		collidingBodies.append(body)
 		body.platformCollision = self
@@ -38,7 +38,7 @@ func _on_CollisionDetectionArea_body_exited(body):
 		collidingBodies.erase(body)
 		body.onSolidGround = null
 		body.platformCollision = null
-		body.set_collision_mask_bit(1,true)
+		body.set_collision_mask_value(2,true)
 	elif body.is_in_group("Projectile"):
 		collidingBodies.erase(body)
 		body.onSolidGround = null

@@ -1,7 +1,7 @@
 extends Node2D
 
 
-onready var animationPlayer = get_node("AnimationPlayer")
+@onready var animationPlayer = get_node("AnimationPlayer")
 
 var winningCharacter = null
 var losingCharacters = []
@@ -9,8 +9,8 @@ var allCharacters = []
 
 var disableInput = true
 
-onready var resultGUINode = get_node("ResultGUINode")
-onready var resultGUIUI = get_node("ResultGUINode/ResultScreenUI")
+@onready var resultGUINode = get_node("ResultGUINode")
+@onready var resultGUIUI = get_node("ResultGUINode/ResultScreenUI")
 
 # Called when the node enters the scene tree for the first time.
 func _ready():
@@ -23,7 +23,7 @@ func _process(delta):
 			if Input.is_action_just_pressed(character.attack):
 				animationPlayer.play("slide_in_gui")
 				disableInput = true
-				yield(animationPlayer, "animation_finished")
+				await animationPlayer.animation_finished
 				resultGUIUI.enable_result_gui()
 
 func manage_character_ranking():
@@ -50,9 +50,9 @@ func manage_winning_character(character):
 	character.global_position = get_node("WinnerPosition").global_position
 	character.state.play_animation("victory")
 	character.animatedSprite.set_z_index(-10)
-	yield(character.animationPlayer, "animation_finished")
+	await character.animationPlayer.animation_finished
 	animationPlayer.play("slide_in_overlay")
-	yield(animationPlayer, "animation_finished")
+	await animationPlayer.animation_finished
 	for losingCharacter in losingCharacters:
 		manage_losing_characters(1, losingCharacter)
 	disableInput = false

@@ -8,7 +8,7 @@ var lastXInput = 0
 var stopMovementFrames = 4.0
 var stopMovementTimer = null
 #turnAround
-var slideTurnAroundFrames = 21.0
+var slideTurnAroundFrames = 14.0
 var turnAroundFrames = 6.0
 var turnAroundTimer = null
 #sideStep
@@ -29,6 +29,7 @@ var lastXInputZeroCount = 0
 var lastXInputSlowTurnAround = 5
 
 func _ready():
+	super()
 	if character.shieldDropped:
 		character.shieldDropped = false 
 		create_shieldDrop_timer(shiedDropFrames)
@@ -47,9 +48,13 @@ func setup(change_state, transitionBufferedInput, animationPlayer, character):
 	dropDownTimer = Globals.create_timer("on_dropDown_timeout", "DropDownTimer", self)
 	shieldDropTimer = Globals.create_timer("on_shielddrop_timeout", "ShieldDropTimer", self)
 	landingLagTimer = Globals.create_timer("on_landingLag_timeout", "LandingLagTimer", self)
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	character.canGetEdgeInvincibility = true
 	character.disabledEdgeGrab = false
+	# Auditoria: entrar em GROUND = acionavel (nunca herdar disableInput
+	# de um estado interrompido, senao o personagem trava sem input)
+	character.disableInput = false
+	character.disableInputDI = false
 	reset_gravity()
 	character.airTime = 0
 	character.velocity.y = 0
@@ -57,6 +62,7 @@ func setup(change_state, transitionBufferedInput, animationPlayer, character):
 	lastXInputZeroCount = 0
 	play_animation("idle")
 	character.airdodgeAvailable = true
+	character.airSpecialUsed = false
 	character.turnAroundSmashAttack = false
 
 func manage_buffered_input():
@@ -157,7 +163,11 @@ func _physics_process(_delta):
 					handle_input(_delta)
 		else:
 			input_movement_physics(_delta)
-			character.velocity = character.move_and_slide_with_snap(character.velocity, Vector2.DOWN, Vector2.UP)
+			character.set_velocity(character.velocity)
+			# TODOConverter3To4 looks that snap in Godot 4 is float, not vector like in Godot 3 - previous value `Vector2.DOWN`
+			character.set_up_direction(Vector2.UP)
+			character.move_and_slide()
+			character.velocity = character.velocity
 			if check_in_air():
 				character.disableInput = false
 				character.change_state(Globals.CharacterState.AIR)
@@ -178,7 +188,11 @@ func input_movement_physics(_delta):
 				if character.velocity.x != 0: 
 					character.velocity.x = move_toward(character.velocity.x, 0, character.groundStopForce * _delta)
 		elif xInput != 0 && character.velocity.x != 0:
-			if lastXInputZeroCount > lastXInputSlowTurnAround: 
+			# Auditoria: tilt total (teclado/controle) entra em run mesmo
+			# ja em movimento; antes o run so ativava saindo do idle apos
+			# 5f sem input e o personagem ficava preso no walk.
+			if lastXInputZeroCount > lastXInputSlowTurnAround \
+					|| (absf(xInput) > character.walkThreashold && character.currentMaxSpeed != character.baseRunMaxSpeed):
 				change_max_speed(xInput)
 			if character.currentMaxSpeed == character.baseRunMaxSpeed:
 				if animationPlayer.get_current_animation() == "idle":
@@ -195,13 +209,19 @@ func input_movement_physics(_delta):
 				if !character.pushingCharacter:
 					character.velocity.x = xInput * character.currentMaxSpeed
 					character.velocity.x = clamp(character.velocity.x, -character.currentMaxSpeed, character.currentMaxSpeed)
+			else:
+				# Auditoria: currentMaxSpeed fora dos valores base
+				# (stats por personagem) — volta para walk em vez de
+				# travar o movimento com velocidade congelada.
+				character.currentMaxSpeed = character.baseWalkMaxSpeed
 			direction_changer(xInput)
 			if character.pushingCharacter && lastXInput == 0: 
 				character.resetMovementSpeed = true
 		elif xInput != 0 && character.velocity.x == 0: 
 			if !direction_changer(xInput, true):
 				create_sidestep_timer(sideStepFrames)
-				if lastXInputZeroCount > lastXInputSlowTurnAround:
+				if lastXInputZeroCount > lastXInputSlowTurnAround \
+						|| absf(xInput) > character.walkThreashold:
 					change_max_speed(xInput)
 				if !character.pushingCharacter:
 					character.velocity.x = xInput * character.currentMaxSpeed
@@ -248,7 +268,7 @@ func direction_changer(xInput, fromIdle = false):
 					play_animation("turnaround_slow")
 					create_turnAround_timer(slideTurnAroundFrames)
 					character.currentMaxSpeed = character.baseWalkMaxSpeed
-					character.velocity.x = -600
+					character.velocity.x = -character.runMaxSpeed
 					character.shortTurnAround = false
 				else: 
 					#print("Xinput " +str(xInput) + " lastXInput " +str(lastXInput) + " inMovementLag " +str(inMovementLag))
@@ -272,7 +292,7 @@ func direction_changer(xInput, fromIdle = false):
 					play_animation("turnaround_slow")
 					create_turnAround_timer(slideTurnAroundFrames)
 					character.currentMaxSpeed = character.baseWalkMaxSpeed
-					character.velocity.x = 600
+					character.velocity.x = character.runMaxSpeed
 					character.shortTurnAround = false
 				else: 
 					#print("Xinput " +str(xInput) + " lastXInput " +str(lastXInput) + " inMovementLag " +str(inMovementLag))
@@ -402,7 +422,7 @@ func switch_from_air_to_ground(landingLag):
 
 func check_character_crouch():
 	if get_input_direction_y() >= 0.5 && !inMovementLag:
-		for i in character.get_slide_count():
+		for i in character.get_slide_collision_count():
 			var collision = character.get_slide_collision(i)
 			if collision.get_collider().is_in_group("Platform"):
 				character.onSolidGround = collision.get_collider()
@@ -418,19 +438,19 @@ func check_character_crouch():
 	return false
 	
 func create_hitlagAttacked_timer(waitTime):
-	.create_hitlagAttacked_timer(waitTime)
+	super.create_hitlagAttacked_timer(waitTime)
 	shieldDropTimer.stop()
 	
 	
 func on_hitlagAttacked_timeout():
-	.on_hitlagAttacked_timeout()
+	super.on_hitlagAttacked_timeout()
 	if character.perfectShieldActivated:
 		character.initLaunchVelocity = Vector2.ZERO
 		enable_player_input()
 
 func on_shorthop_timeout():
 	if shortHopTimer:
-		.on_shorthop_timeout()
+		super.on_shorthop_timeout()
 		inMovementLag = false
 		turnAroundTimer.stop()
 		enable_player_input()

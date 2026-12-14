@@ -3,12 +3,13 @@ extends State
 class_name ShieldState
 
 func _ready():
+	super()
 	character.characterShield.enable_shield()
 	#todo shield animation does not play
 	play_animation("shield")
 	
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	character.airdodgeAvailable = true
 
 			
