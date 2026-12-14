@@ -3,6 +3,7 @@ extends State
 class_name AttackAirState
 
 func _ready():
+	super()
 	character.currentHitBox = 1
 #	if character.groundAirMoveTransition: 
 #		if character.bufferInvincibilityFrames > 0:
@@ -10,7 +11,7 @@ func _ready():
 #			character.bufferInvincibilityFrames = 0
 
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	character.disabledEdgeGrab = true
 	character.edgeGrabShape.set_deferred("disabled", true)
 	bufferedInput = character.moveTransitionBufferedInput
@@ -19,7 +20,7 @@ func switch_to_current_state_again(transitionBufferedInput):
 	character.damagePercentArmour = 0.0
 	character.knockbackArmour = 0.0
 	character.multiHitArmour = 0.0
-	.switch_to_current_state_again(transitionBufferedInput)
+	super.switch_to_current_state_again(transitionBufferedInput)
 	
 func manage_transition_buffered_input():
 	if character.grabbedItem: 
@@ -98,7 +99,7 @@ func manage_transition_buffered_input():
 	transitionBufferedInput = null
 			
 func manage_buffered_input():
-	.manage_buffered_input_air()
+	super.manage_buffered_input_air()
 	initialize_superarmour()
 	character.disableInputDI = manage_disabled_inputDI()
 	bufferedInput = null
@@ -110,7 +111,7 @@ func handle_input_disabled(_delta):
 	var animationFramesLeft = int((animationPlayer.get_current_animation_length()-animationPlayer.get_current_animation_position())*60)
 	if animationFramesLeft <= character.bufferInputWindow\
 	&& bufferedInput == null: 
-		.buffer_input()
+		super.buffer_input()
 	
 	
 func _physics_process(_delta):
@@ -164,9 +165,9 @@ func _physics_process(_delta):
 			initialize_superarmour()
 			character.disableInputDI = manage_disabled_inputDI()
 		if character.velocity.y > 0 && get_input_direction_y() >= 0.5: 
-			character.set_collision_mask_bit(1,false)
+			character.set_collision_mask_value(2,false)
 		elif character.velocity.y > 0 && get_input_direction_y() < 0.5 && character.platformCollision == null && !character.platformCollisionDisabledTimer.get_time_left():
-			character.set_collision_mask_bit(1,true) 
+			character.set_collision_mask_value(2,true) 
 			
 func manage_ground_air_move_transition():
 	character.disableInput = true

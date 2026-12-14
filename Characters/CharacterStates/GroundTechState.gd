@@ -4,10 +4,11 @@ class_name GroundTechState
 var groundTechInvincibilityFrames = 25.0
 
 func _ready():
+	super()
 	create_invincibility_timer(groundTechInvincibilityFrames)
 
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	character.jumpCount = 0
 	manage_tech_animation()
 	character.airdodgeAvailable = true
@@ -34,7 +35,12 @@ func _physics_process(_delta):
 	if !stateDone:
 		handle_input_disabled(_delta)
 		check_stop_area_entered(_delta)
-		character.velocity = character.move_and_slide_with_snap(character.velocity, Vector2.DOWN, Vector2.UP, true)
+		character.set_velocity(character.velocity)
+		# TODOConverter3To4 looks that snap in Godot 4 is float, not vector like in Godot 3 - previous value `Vector2.DOWN`
+		character.set_up_direction(Vector2.UP)
+		character.set_floor_stop_on_slope_enabled(true)
+		character.move_and_slide()
+		character.velocity = character.velocity
 		
 
 func check_stop_area_entered(_delta):

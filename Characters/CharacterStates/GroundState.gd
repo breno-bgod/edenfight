@@ -29,6 +29,7 @@ var lastXInputZeroCount = 0
 var lastXInputSlowTurnAround = 5
 
 func _ready():
+	super()
 	if character.shieldDropped:
 		character.shieldDropped = false 
 		create_shieldDrop_timer(shiedDropFrames)
@@ -47,7 +48,7 @@ func setup(change_state, transitionBufferedInput, animationPlayer, character):
 	dropDownTimer = Globals.create_timer("on_dropDown_timeout", "DropDownTimer", self)
 	shieldDropTimer = Globals.create_timer("on_shielddrop_timeout", "ShieldDropTimer", self)
 	landingLagTimer = Globals.create_timer("on_landingLag_timeout", "LandingLagTimer", self)
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	character.canGetEdgeInvincibility = true
 	character.disabledEdgeGrab = false
 	reset_gravity()
@@ -157,7 +158,11 @@ func _physics_process(_delta):
 					handle_input(_delta)
 		else:
 			input_movement_physics(_delta)
-			character.velocity = character.move_and_slide_with_snap(character.velocity, Vector2.DOWN, Vector2.UP)
+			character.set_velocity(character.velocity)
+			# TODOConverter3To4 looks that snap in Godot 4 is float, not vector like in Godot 3 - previous value `Vector2.DOWN`
+			character.set_up_direction(Vector2.UP)
+			character.move_and_slide()
+			character.velocity = character.velocity
 			if check_in_air():
 				character.disableInput = false
 				character.change_state(Globals.CharacterState.AIR)
@@ -402,7 +407,7 @@ func switch_from_air_to_ground(landingLag):
 
 func check_character_crouch():
 	if get_input_direction_y() >= 0.5 && !inMovementLag:
-		for i in character.get_slide_count():
+		for i in character.get_slide_collision_count():
 			var collision = character.get_slide_collision(i)
 			if collision.get_collider().is_in_group("Platform"):
 				character.onSolidGround = collision.get_collider()
@@ -418,19 +423,19 @@ func check_character_crouch():
 	return false
 	
 func create_hitlagAttacked_timer(waitTime):
-	.create_hitlagAttacked_timer(waitTime)
+	super.create_hitlagAttacked_timer(waitTime)
 	shieldDropTimer.stop()
 	
 	
 func on_hitlagAttacked_timeout():
-	.on_hitlagAttacked_timeout()
+	super.on_hitlagAttacked_timeout()
 	if character.perfectShieldActivated:
 		character.initLaunchVelocity = Vector2.ZERO
 		enable_player_input()
 
 func on_shorthop_timeout():
 	if shortHopTimer:
-		.on_shorthop_timeout()
+		super.on_shorthop_timeout()
 		inMovementLag = false
 		turnAroundTimer.stop()
 		enable_player_input()

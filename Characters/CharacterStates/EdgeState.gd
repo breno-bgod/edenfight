@@ -9,6 +9,7 @@ var edgeDropTimeHigh = 150.0
 var edgeRegrabFrames = 50.0
 
 func _ready():
+	super()
 	edgeDropTimer = Globals.create_timer("on_edgeDrop_timeout", "EdgeDropTimer", self)
 	var edgeDamagePercent = 120
 	if character.damagePercent < edgeDamagePercent: 
@@ -23,7 +24,7 @@ func _ready():
 		create_invincibility_timer(edgeInvincibilityDuration)
 
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	character.airTime = 0
 
 func _physics_process(_delta):
@@ -128,7 +129,7 @@ func on_edgeDrop_timeout():
 	character.change_state(Globals.CharacterState.AIR)
 
 func on_invincibility_timeout():
-	.on_invincibility_timeout()
+	super.on_invincibility_timeout()
 	character.snappedEdge._on_edgeCharacter_invincibility_timeout(character)
 
 func on_push_off_edge():

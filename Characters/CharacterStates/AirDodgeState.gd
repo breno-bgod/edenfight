@@ -22,17 +22,18 @@ var invincibilityTimerStarted = false
 var airDodgeLandingLag = 20.0
 
 func _ready():
+	super()
 	airDodgeTimer = Globals.create_timer("on_airDodgeTimer_timeout", "AirDodgeTimer", self)
 	get_airDodge_angle()
 	reset_gravity()
 	play_animation("airdodge_neutral")
 
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	if character.platformCollisionDisabledTimer.get_time_left():
-		character.call_deferred("set_collision_mask_bit",1,false)
+		character.call_deferred("set_collision_mask_value",2,false)
 	else:
-		character.call_deferred("set_collision_mask_bit",1,true)
+		character.call_deferred("set_collision_mask_value",2,true)
 	character.edgeGrabShape.set_deferred("disabled", true)
 	character.airdodgeAvailable = false
 	
@@ -51,7 +52,7 @@ func handle_input_disabled(_delta):
 	
 func buffer_input():
 	if bufferedInput == null: 
-		.buffer_input()
+		super.buffer_input()
 	
 func _physics_process(_delta):
 	if !stateDone:

@@ -6,6 +6,7 @@ class_name AirState
 var lastVelocity = Vector2.ZERO
 
 func _ready():
+	super()
 	gravity_on_off("on")
 	if !character.disabledEdgeGrab:
 		character.edgeGrabShape.set_deferred("disabled", false)
@@ -17,7 +18,7 @@ func _ready():
 		play_animation("freefall")
 
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 #	CharacterInteractionHandler.remove_ground_colliding_character(character)
 
 func manage_transition_buffered_input():
@@ -67,7 +68,7 @@ func handle_input(_delta):
 
 func handle_input_disabled(_delta):
 	if !bufferedInput:
-		.buffer_input()
+		super.buffer_input()
 	
 
 func _physics_process(_delta):
@@ -83,13 +84,15 @@ func _physics_process(_delta):
 		elif !character.disableInput:
 			handle_input(_delta)
 			input_movement_physics(_delta)
-			character.velocity = character.move_and_slide(character.velocity)
+			character.set_velocity(character.velocity)
+			character.move_and_slide()
+			character.velocity = character.velocity
 			# Move based on the velocity and snap to the ground.
 				#Fastfall
 		if character.velocity.y > 0 && get_input_direction_y() >= 0.5: 
-			character.set_collision_mask_bit(1,false)
+			character.set_collision_mask_value(2,false)
 		elif character.velocity.y > 0 && get_input_direction_y() < 0.5 && character.platformCollision == null && !character.platformCollisionDisabledTimer.get_time_left():
-			character.set_collision_mask_bit(1,true) 
+			character.set_collision_mask_value(2,true) 
 		if get_input_direction_y() >= 0.5: 
 			character.edgeGrabShape.set_deferred("disabled", true)
 		elif get_input_direction_y() < 0.5 && !character.disabledEdgeGrab: 

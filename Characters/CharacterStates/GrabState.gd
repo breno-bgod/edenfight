@@ -5,11 +5,12 @@ class_name GrabState
 var grabTimer = null
 
 func _ready():
+	super()
 	grabTimer = Globals.create_timer("on_grabTimer_timeout", "GrabTimer", self)
 	play_animation("grab")
 	
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	character.currentAttack = Globals.CharacterAnimations.GRAB
 
 
