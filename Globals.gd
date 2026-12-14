@@ -50,8 +50,11 @@ const DEFAULT_STOCKS = 3
 # Sistema original do Eden Fight (proposta em teste, atras de flag):
 # medidor "Essencia" que enche ao lutar e potencializa um especial.
 var eden_essence_enabled = true
+# Laboratorio de mecanicas: CPU de teste (F3 no jogo) e dificuldade 0/1/2
+var cpu_enabled = false
+var cpu_difficulty = 1
 
-enum availableCharacters {Sandbag, Knight, Rogue}
+enum availableCharacters {Sandbag, Knight, Rogue, Bruto}  # Bruto = base de teste de mecanicas (sem visual final)
 
 var controlsP1 = {
 	"up": "Up1",
