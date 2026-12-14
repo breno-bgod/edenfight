@@ -15,10 +15,15 @@ func _ready():
 	current_scene = root.get_child(root.get_child_count() - 1)
 
 func goto_scene(path):
-	loader = ResourceLoader.load_threaded_request(path)
-	if loader == null: # check for errors
+	# Godot 4: load_threaded_request retorna um Error (int), nao um loader.
+	# O codigo original (Godot 3) chamava loader.poll() e quebrava a cada
+	# frame ao fim da partida. Aqui guardamos o caminho e consultamos o
+	# status com load_threaded_get_status.
+	var err = ResourceLoader.load_threaded_request(path)
+	if err != OK: # check for errors
 #		show_error()
 		return
+	loader = path
 	set_process(true)
 
 	current_scene.queue_free() # get rid of the old scene
@@ -27,7 +32,7 @@ func goto_scene(path):
 #	get_node("animation").play("loading")
 
 	wait_frames = 1
-	
+
 func _process(time):
 	if loader == null:
 		# no need to process anymore
@@ -38,26 +43,20 @@ func _process(time):
 		wait_frames -= 1
 		return
 
-	var t = Time.get_ticks_msec()
-	while Time.get_ticks_msec() < t + time_max: # use "time_max" to control for how long we block this thread
+	var progress = []
+	var status = ResourceLoader.load_threaded_get_status(loader, progress)
+	if status == ResourceLoader.THREAD_LOAD_LOADED: # Finished loading.
+		var resource = ResourceLoader.load_threaded_get(loader)
+		loader = null
+		set_new_scene(resource)
+	elif status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		pass # update_progress(progress[0]) se um dia houver tela de loading
+	else: # error during loading
+		loader = null
+		set_process(false)
 
-		# poll your loader
-		var err = loader.poll()
-
-		if err == ERR_FILE_EOF: # Finished loading.
-			var resource = loader.get_resource()
-			loader = null
-			set_new_scene(resource)
-			break
-#		elif err == OK:
-#			update_progress()
-#		else: # error during loading
-##			show_error()
-#			loader = null
-#			break
-			
-func update_progress():
-	var progress = float(loader.get_stage()) / loader.get_stage_count()
+func update_progress(progress_value = 0.0):
+	var progress = progress_value
 	# Update your progress bar?
 	get_node("progress").set_progress(progress)
 

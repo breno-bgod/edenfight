@@ -9,13 +9,15 @@ A base de sistemas é o projeto **PlatformFighterGodot**, de
 base de estudo (ver `UPSTREAM_STUDY_NOTES.md`). Os créditos originais do
 autor estão preservados abaixo e nos arquivos do projeto.
 
-Estado atual (etapa M1, 2026-12-13/14): o projeto foi migrado de
-Godot 3 para **Godot 4.7** com os sistemas preservados (máquina de
-estados, frame data em JSON, estágios com bordas e plataformas
-atravessáveis, HUD, seleção de personagem). O personagem jogável da M1 é
-o Sandbag com sprites placeholder. A etapa M2 trará personagens 3D com
-animação esquelética (gameplay no plano 2D, visual 2.5D). Detalhes da
-migração, validação e instruções de teste:
+Estado atual (etapa M2 PoC, 2026-12-14): sobre a base migrada para
+**Godot 4.7** na M1 (sistemas preservados: máquina de estados, frame data
+em JSON, estágios com bordas e plataformas atravessáveis, HUD, seleção de
+personagem), a M2 prova o visual **2.5D**: personagem 3D riggado
+(placeholder KayKit CC0) renderizado via SubViewport com câmera lateral,
+enquanto física, hitboxes e %/knockback continuam 100% 2D. Detalhes,
+mapeamento de animações e validação:
+[`docs/m2-poc-3d.md`](docs/m2-poc-3d.md) · roteiro de teste no editor:
+[`docs/roteiro-teste-m1-m2.md`](docs/roteiro-teste-m1-m2.md) · migração M1:
 [`docs/migracao-godot47.md`](docs/migracao-godot47.md).
 
 ---
