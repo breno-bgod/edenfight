@@ -34,8 +34,10 @@ func run():
 	add_child(stage)
 	await wait_frames(10)
 	var chars = stage.get("characterList")
-	var p1 = chars[1]
-	var p2 = chars[0]
+	# Auditoria: P1/P2 resolvidos pelos controles (o quirk de
+	# controles trocados do fallback foi corrigido no World.gd)
+	var p1 = chars[0] if chars[0].attack == "Attack1" else chars[1]
+	var p2 = chars[1] if p1 == chars[0] else chars[0]
 	p1.stocks = 99
 	p2.stocks = 99
 	var waited = 0
