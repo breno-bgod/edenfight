@@ -28,9 +28,21 @@ const CLIPS_LIB = preload("res://Characters/Placeholder3D/kaykit_clips.tres")
 const LIB_NAME = "kaykit"
 
 const VIEWPORT_SIZE = 256
-const SPRITE_SCALE = 0.25 # 256px * 0.25 = 64px locais (x2 da escala do Character = 128px na tela, igual ao sprite placeholder da M1)
-const CAMERA_SIZE = 2.5 # altura ortografica em metros
-const CAMERA_Y = 0.82
+# Auditoria: enquadramento recalculado a partir da altura real do
+# modelo (Knight ~2,45m com elmo). Antes: camera 2.5m centrada em
+# 0.82 cortava o elmo (topo em 2.07m) e o modelo saia menor que o
+# placeholder. Agora: 2.9m centrada em 1.22 -> modelo inteiro
+# visivel com ~128px na tela e pes no chao do sprite.
+const SPRITE_SCALE = 0.296
+const CAMERA_SIZE = 2.9 # altura ortografica em metros
+const CAMERA_Y = 1.22
+const PX_PER_M = 52.2 # px globais por metro do modelo (256*0.296*2/2.9)
+# Velocidades nativas dos clips de locomocao (medidas por osso do pe
+# em tests/measure_locomotion.gd) para sincronizar sem foot sliding.
+const NATIVE_CLIP_SPEED = {"Running_A": 2.99, "Walking_A": 0.79, "Walking_Backwards": 0.86}
+# Avanco de fase por clip: alinha a extensao maxima do punho com o
+# inicio da janela ativa da hitbox (Punch_A: pico em t=0.52s de 1.17s).
+const CLIP_PHASE_OFFSET = {"Melee_Unarmed_Attack_Punch_A": 0.06}
 const TURN_RATE = 18.0 # rapidez da virada do modelo (lerp angular por segundo)
 const DRIFT_TOLERANCE = 0.06 # segundos de dessincronia tolerados antes do seek
 
@@ -209,12 +221,16 @@ func _build():
 
 	_spin_root = Node3D.new()
 	_spin_root.name = "SpinRoot"
-	_spin_root.position = Vector3(0.0, 0.9, 0.0) # gira em torno do centro do corpo
+	# Auditoria: modelo/escala vem do personagem (identidade via dados)
+	var model_scale = _character.visualModelScale if _character != null else 1.0
+	_spin_root.position = Vector3(0.0, 1.0 * model_scale, 0.0) # gira em torno do centro do corpo
 	_model_root.add_child(_spin_root)
 
-	var knight = KNIGHT_SCENE.instantiate()
-	knight.name = "Knight"
-	knight.position = Vector3(0.0, -0.9, 0.0)
+	var model_scene = load(_character.visualModelPath) if _character != null and _character.visualModelPath != "" else KNIGHT_SCENE
+	var knight = model_scene.instantiate()
+	knight.name = "Model"
+	knight.position = Vector3(0.0, -1.0 * model_scale, 0.0)
+	knight.scale = Vector3.ONE * model_scale
 	_spin_root.add_child(knight)
 
 	_ap3d = AnimationPlayer.new()
@@ -236,6 +252,9 @@ func _build():
 # ---------------- API publica (testes / integracao) ----------------
 
 func resolve_clip(gameplay_name: String) -> String:
+	# Identidade: overrides de clip do personagem vencem o MAP base
+	if _character != null and _character.visualClipOverrides.has(gameplay_name):
+		return _character.visualClipOverrides[gameplay_name]
 	if MAP.has(gameplay_name):
 		return MAP[gameplay_name]
 	if not _warned_unmapped.has(gameplay_name):
@@ -320,6 +339,14 @@ func _clip_loops() -> bool:
 	return a != null and a.loop_mode == Animation.LOOP_LINEAR
 
 func _update_speed_scale():
+	# Auditoria: locomocao sincroniza com a velocidade do corpo
+	# (mata o foot sliding); o resto sincroniza com a duracao do
+	# gameplay (hitbox continua sendo a fonte da verdade).
+	if _current_clip in NATIVE_CLIP_SPEED and _character != null:
+		var v = absf(_character.velocity.x)
+		if v > 5.0:
+			_ap3d.speed_scale = clampf(v / (NATIVE_CLIP_SPEED[_current_clip] * PX_PER_M), 0.5, 3.4)
+			return
 	var gl = _gp_length()
 	var cl = _clip_length()
 	if gl > 0.001 and cl > 0.001 and _gameplay_ap != null:
@@ -332,6 +359,8 @@ func _expected_clip_pos() -> float:
 		return 0.0
 	var gp_pos = _gameplay_ap.current_animation_position
 	var expected = gp_pos / gl * cl
+	# Avanco de fase: punho chega junto com a janela ativa da hitbox
+	expected += CLIP_PHASE_OFFSET.get(_current_clip, 0.0)
 	if _clip_loops():
 		expected = fmod(expected, cl)
 	else:
@@ -345,6 +374,9 @@ func _seek_proportional():
 
 func _drift_correct():
 	if _ap3d == null or _current_clip == "":
+		return
+	# Locomocao roda livre na velocidade do corpo (sem seek de drift)
+	if _current_clip in NATIVE_CLIP_SPEED:
 		return
 	var expected = _expected_clip_pos()
 	var actual = _ap3d.current_animation_position
@@ -361,6 +393,13 @@ func _physics_process(delta):
 		return
 	_sync_facing(delta)
 	_sync_spin()
+	# Walk rapido vira corrida visual (o clip de andar nao acompanha
+	# 260+ px/s sem deslizar); volta para Walking_A ao desacelerar.
+	if _gp_name == "walk" and _character != null:
+		var desired = "Running_A" if absf(_character.velocity.x) > 180.0 else "Walking_A"
+		if desired != _current_clip:
+			_current_clip = desired
+			_ap3d.play(LIB_NAME + "/" + desired)
 	# Nome autoritativo enquanto toca
 	if _gameplay_ap.is_playing():
 		var now = _gameplay_ap.current_animation
@@ -403,6 +442,39 @@ func _sync_facing(delta):
 	_yaw = lerp_angle(_yaw, target, minf(1.0, delta * TURN_RATE))
 	_model_root.rotation.y = _yaw
 
+# Auditoria: spawn/respawn alinham o modelo na hora (sem giro tardio
+# passando pela camera — o "efeito fileira" que o Breno viu).
+func snap_facing():
+	if _character == null or _model_root == null:
+		return
+	_yaw = -PI / 2.0 if _character.currentMoveDirection == Globals.MoveDirection.LEFT else PI / 2.0
+	_model_root.rotation.y = _yaw
+
+# Essencia: especial potencializado ganha brilho dourado + particulas
+var _empowered = false
+var _particles: CPUParticles2D = null
+
+func set_empowered(on: bool):
+	_empowered = on
+	if on:
+		if _particles == null:
+			_particles = CPUParticles2D.new()
+			_particles.amount = 28
+			_particles.lifetime = 0.55
+			_particles.one_shot = true
+			_particles.explosiveness = 0.9
+			_particles.direction = Vector2(0, -1)
+			_particles.spread = 70.0
+			_particles.initial_velocity_min = 60.0
+			_particles.initial_velocity_max = 160.0
+			_particles.gravity = Vector2(0, -60)
+			_particles.scale_amount_min = 2.0
+			_particles.scale_amount_max = 4.0
+			_particles.color = Color(1.0, 0.82, 0.3)
+			_particles.position = Vector2(0, -20)
+			add_child(_particles)
+		_particles.restart()
+
 func _sync_spin():
 	if _spin_root == null:
 		return
@@ -430,7 +502,9 @@ func _mirror_sprite_transform():
 		return
 	_sprite.position = _sprite2d_ref.position
 	_sprite.rotation = _sprite2d_ref.rotation
-	_sprite.modulate = _sprite2d_ref.modulate
+	# Tint do personagem; dourado quando o especial esta potencializado
+	var tint = Color(1.25, 1.05, 0.55) if _empowered else _character.visualTint
+	_sprite.modulate = _sprite2d_ref.modulate * tint
 	_sprite.scale = Vector2(SPRITE_SCALE, SPRITE_SCALE) * _sprite2d_ref.scale
 	# O Character espelha com apply_scale(-1,1); no Godot 4 isso se decompoe
 	# como rotacao PI + scale (2,-2), entao o sinal de scale.x nao serve.
