@@ -56,15 +56,19 @@ func _process(time):
 		set_process(false)
 
 func update_progress(progress_value = 0.0):
+	# Auditoria: guard — sem no "animation"/"progress" ou sem animacao
+	# atual, isto spamava "AnimationPlayer has no current animation".
+	if !has_node("progress") or !has_node("animation"):
+		return
 	var progress = progress_value
-	# Update your progress bar?
 	get_node("progress").set_progress(progress)
-
-	# ... or update a progress animation?
-	var length = get_node("animation").get_current_animation_length()
-
-	# Call this on a paused animation. Use "true" as the second argument to force the animation to update.
-	get_node("animation").seek(progress * length, true)
+	var anim = get_node("animation")
+	if anim.current_animation == "":
+		return
+	var length = anim.get_current_animation_length()
+	if length <= 0:
+		return
+	anim.seek(progress * length, true)
 
 func set_new_scene(scene_resource):
 	current_scene = scene_resource.instantiate()

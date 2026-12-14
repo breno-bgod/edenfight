@@ -14,7 +14,7 @@ var currentStage = null
 
 enum TimerType{HITSTUN, SHORTHOP, DROPDOWN, INVINCIBILITY, GRAB, SMASHATTACK, SHIELDSTUN, SHIELDDROP, HITLAG, TURNAROUND, STOPMOVEMENT, SIDESTEP, LANDINGLAG, EDGEGRAB, HITLAGATTACKED, PLATFORMCOLLISION, EDGEDROPTIMER, SHIELDBREAKTIMER, TECHTIMER, TECHCOOLDOWNTIMER}
 
-var attackAnimationList = ["attack_getup", "bair", "dair", "dash_attack", "dsmash", "dtilt", "fair", "fsmash", "ftilt", "jab1", "jab2", "nair", "upair", "upsmash", "uptilt", "throw_item_up", "throw_item_down", "throw_item_forward", "upsmash1", "upsmash2", "upsmash3", "dsmash1", "dsmash2", "dsmash3", "fsmash1", "fsmash2", "fsmash3"]
+var attackAnimationList = ["attack_getup", "bair", "dair", "dash_attack", "dsmash", "dtilt", "fair", "fsmash", "ftilt", "jab1", "jab2", "jab3", "nair", "upair", "upsmash", "uptilt", "throw_item_up", "throw_item_down", "throw_item_forward", "upsmash1", "upsmash2", "upsmash3", "dsmash1", "dsmash2", "dsmash3", "fsmash1", "fsmash2", "fsmash3"]
 
 var specialAnimationList = ["neutralspecial", "neutralspecialair", "downspecial", "downspecial", "sidespecial", "sidespecialair", "upspecial", "upspecialair", "counter", "cancel_charge"]
 
@@ -43,7 +43,15 @@ var gameStartFrames = 180
 
 var roundTime = 6000
 
-enum availableCharacters {Sandbag}
+# Auditoria de jogabilidade (2026-12-14): stocks padrao da partida.
+# Antes era 1 (primeiro KO encerrava a partida); o genero usa 3.
+const DEFAULT_STOCKS = 3
+
+# Sistema original do Eden Fight (proposta em teste, atras de flag):
+# medidor "Essencia" que enche ao lutar e potencializa um especial.
+var eden_essence_enabled = true
+
+enum availableCharacters {Sandbag, Knight, Rogue}
 
 var controlsP1 = {
 	"up": "Up1",
@@ -219,14 +227,21 @@ func start_timer(timer, waitTime, oneShot = true):
 
 #character ranking
 var characterRanking = []
+var gameSetDone = false
 
 func check_game_set():
+	# Auditoria: game set uma unica vez por partida. Sem a guarda,
+	# on_time_up + entrada em DEFEAT chamavam check_game_set duas
+	# vezes: ranking duplicado e dois timers de troca de cena.
+	if gameSetDone:
+		return
 	var countDefeated = 0
 	for character in currentStage.characterList:
 		if character.currentState == Globals.CharacterState.DEFEAT:
 			countDefeated += 1
 			characterRanking.push_front(character)
 	if countDefeated == currentStage.characterList.size()-1:
+		gameSetDone = true
 		#find out winning character
 		var winner = null
 		for character in currentStage.characterList: 
@@ -235,6 +250,27 @@ func check_game_set():
 		characterRanking.push_front(winner)
 		Engine.set_time_scale(0.25)
 		currentStage.gameplayGUI.game_set()
+
+# Auditoria: fim de tempo. Antes o timer nao tinha timeout conectado
+# e a partida nunca acabava pelo relogio. Vencedor: mais stocks;
+# empate -> menor %; empate total -> primeiro da lista.
+func on_time_up():
+	if currentStage == null:
+		return
+	var winner = null
+	for character in currentStage.characterList:
+		if character.currentState == CharacterState.DEFEAT:
+			continue
+		if winner == null:
+			winner = character
+		elif character.stocks > winner.stocks:
+			winner = character
+		elif character.stocks == winner.stocks and character.damagePercent < winner.damagePercent:
+			winner = character
+	for character in currentStage.characterList:
+		if character != winner and character.currentState != CharacterState.DEFEAT:
+			character.change_state(CharacterState.DEFEAT)
+	check_game_set()
 	
 func remove_characters_from_parent():
 	for character in characterRanking:
@@ -254,6 +290,8 @@ func setup_new_game(characterList, selectedStage = null, ruleSet = null):
 	SceneSwitcher.goto_scene(SceneSwitcher.smashScene)
 
 func setup_characters(characterList):
+	gameSetDone = false
+	characterRanking.clear()
 	var instancedCharacters = []
 	for character in characterList: 
 		var characterDataGetter = load(character.characterDataPath).new()
@@ -263,9 +301,9 @@ func setup_characters(characterList):
 		spawnChar.characterName = characterDataGetter.get_character_name()
 		spawnChar.playerName = character.playerName
 		spawnChar.playerNumber = character.playerNumber
-		spawnChar.stocks = 1
+		spawnChar.stocks = DEFAULT_STOCKS
 		spawnChar.characterControls = character.controls
-		spawnChar.resultData.resultdata_setup(spawnChar.get_name(), 1, spawnChar.stocks)
+		spawnChar.resultData.resultdata_setup(spawnChar.get_name(), character.playerNumber, spawnChar.stocks)
 		spawnChar.characterColor = character.currentColor
 		setup_controls_characters(spawnChar, spawnChar.characterControls)
 		instancedCharacters.append(spawnChar)
