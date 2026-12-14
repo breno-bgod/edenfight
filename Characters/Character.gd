@@ -133,6 +133,11 @@ var characterSprite
 var animationPlayer
 var hurtBox
 
+# M2: visual 3D (2.5D). true = modelo 3D via SubViewport (Visual3D),
+# false = sprites placeholder da M1. Fisica/hitboxes nao mudam nos dois modos.
+@export var use_3d_visual = true
+var visual3d = null
+
 var attackData = null
 var attackDataEnum = null
 var state = null
@@ -287,6 +292,20 @@ func _ready():
 	state_factory = StateFactory.new()
 	Globals.charactersInGame.append(self)
 	self.set_modulate(characterColor)
+	if use_3d_visual:
+		setup_visual3d()
+
+# M2: instancia o visual 3D (SubViewport + modelo riggado) e oculta o sprite.
+# O AnimatedSprite2D continua existindo e recebendo as tracks das animacoes
+# de gameplay (posicao/rotacao/modulate sao espelhados pelo Visual3D), e as
+# HitBoxes filhas dele seguem colidindo normalmente (visibilidade nao afeta
+# fisica no Godot). Com use_3d_visual=false nada disso e criado (modo M1).
+func setup_visual3d():
+	var scene = load("res://Characters/Placeholder3D/Visual3D.tscn")
+	visual3d = scene.instantiate()
+	add_child(visual3d)
+	visual3d.setup(self, animationPlayer, animatedSprite)
+	animatedSprite.visible = false
 		
 func _physics_process(delta):
 	stateChangedThisFrame = false
