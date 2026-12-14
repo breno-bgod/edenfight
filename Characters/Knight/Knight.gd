@@ -34,7 +34,9 @@ func set_base_stats():
 	baseAirMaxSpeed = 460
 	airMaxSpeed = 460
 	jumpSpeed = 840
-	shortHopSpeed = 560
+	shortHopSpeed = 640
+	doubleJumpSpeed = 775
+	upspecialVelocity = 835.0
 	gravity = 2100
 	baseGravity = 2100
 	baseMaxFallSpeed = 900

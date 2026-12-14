@@ -2,10 +2,10 @@
  "JAB1_neutral": {
   "damage_1": 3.5,
   "hitStun_1": 6,
-  "launchVelocity_1": 12.0,
+  "launchVelocity_1": 7,
   "launchVelocityWeight_1": 0,
   "launchAngle_1": 361,
-  "knockBackGrowth_1": 80,
+  "knockBackGrowth_1": 55,
   "effects_1": {
    "effect1": "REVERSE",
    "effect2": "NEUTRAL"
@@ -25,10 +25,10 @@
  "JAB1_sweet": {
   "damage_1": 3.5,
   "hitStun_1": 6,
-  "launchVelocity_1": 12.0,
+  "launchVelocity_1": 7,
   "launchVelocityWeight_1": 0,
   "launchAngle_1": 361,
-  "knockBackGrowth_1": 80,
+  "knockBackGrowth_1": 55,
   "effects_1": {
    "effect1": "NEUTRAL"
   },
@@ -43,10 +43,10 @@
  "JAB1_sour": {
   "damage_1": 3.5,
   "hitStun_1": 6,
-  "launchVelocity_1": 12.0,
+  "launchVelocity_1": 7,
   "launchVelocityWeight_1": 0,
   "launchAngle_1": 361,
-  "knockBackGrowth_1": 80,
+  "knockBackGrowth_1": 55,
   "effects_1": {
    "effect1": "NEUTRAL"
   },
@@ -61,10 +61,10 @@
  "JAB2_neutral": {
   "damage_1": 4.5,
   "hitStun_1": 6,
-  "launchVelocity_1": 12.0,
+  "launchVelocity_1": 7,
   "launchVelocityWeight_1": 0,
   "launchAngle_1": 361,
-  "knockBackGrowth_1": 80,
+  "knockBackGrowth_1": 55,
   "effects_1": {
    "effect1": "NEUTRAL"
   },
@@ -83,10 +83,10 @@
  "JAB2_sweet": {
   "damage_1": 4.5,
   "hitStun_1": 6,
-  "launchVelocity_1": 12.0,
+  "launchVelocity_1": 7,
   "launchVelocityWeight_1": 0,
   "launchAngle_1": 361,
-  "knockBackGrowth_1": 80,
+  "knockBackGrowth_1": 55,
   "effects_1": {
    "effect1": "NEUTRAL"
   },
@@ -101,10 +101,10 @@
  "JAB2_sour": {
   "damage_1": 4.5,
   "hitStun_1": 6,
-  "launchVelocity_1": 12.0,
+  "launchVelocity_1": 7,
   "launchVelocityWeight_1": 0,
   "launchAngle_1": 361,
-  "knockBackGrowth_1": 80,
+  "knockBackGrowth_1": 55,
   "effects_1": {
    "effect1": "NEUTRAL"
   },
@@ -293,7 +293,7 @@
  "NAIR_neutral": {
   "damage_1": 6.0,
   "hitStun_1": 4,
-  "launchVelocity_1": 0,
+  "launchVelocity_1": 35,
   "launchVelocityWeight_1": 0,
   "launchAngle_1": 266,
   "knockBackGrowth_1": 100,
@@ -330,7 +330,7 @@
  "NAIR_sweet": {
   "damage_1": 6.0,
   "hitStun_1": 4,
-  "launchVelocity_1": 0,
+  "launchVelocity_1": 35,
   "launchVelocityWeight_1": 0,
   "launchAngle_1": 266,
   "knockBackGrowth_1": 100,
@@ -363,7 +363,7 @@
  "NAIR_sour": {
   "damage_1": 6.0,
   "hitStun_1": 4,
-  "launchVelocity_1": 0,
+  "launchVelocity_1": 35,
   "launchVelocityWeight_1": 0,
   "launchAngle_1": 266,
   "knockBackGrowth_1": 100,
@@ -459,7 +459,7 @@
   "hitStun_1": 1,
   "launchVelocity_1": 50,
   "launchVelocityWeight_1": 0,
-  "launchAngle_1": 340,
+  "launchAngle_1": 85,
   "knockBackGrowth_1": 70,
   "effects_1": {
    "effect1": "NEUTRAL"
@@ -482,7 +482,7 @@
   "hitStun_1": 1,
   "launchVelocity_1": 50,
   "launchVelocityWeight_1": 0,
-  "launchAngle_1": 340,
+  "launchAngle_1": 85,
   "knockBackGrowth_1": 70,
   "effects_1": {
    "effect1": "NEUTRAL"
@@ -501,7 +501,7 @@
   "hitStun_1": 1,
   "launchVelocity_1": 50,
   "launchVelocityWeight_1": 0,
-  "launchAngle_1": 340,
+  "launchAngle_1": 85,
   "knockBackGrowth_1": 70,
   "effects_1": {
    "effect1": "NEUTRAL"
@@ -520,7 +520,7 @@
   "hitStun_1": -20,
   "launchVelocity_1": 40,
   "launchVelocityWeight_1": 0,
-  "launchAngle_1": 80,
+  "launchAngle_1": 335,
   "knockBackGrowth_1": 75,
   "effects_1": {
    "effect1": "NEUTRAL"
@@ -530,7 +530,7 @@
   "shield_damage_1": 1,
   "rebounding_1": 0,
   "transcendent_1": 0,
-  "landingLag": 10,
+  "landingLag": 13,
   "priority": 2,
   "facing_direction": 0,
   "damagePercentArmour": 0.0,
@@ -543,7 +543,7 @@
   "hitStun_1": -20,
   "launchVelocity_1": 40,
   "launchVelocityWeight_1": 0,
-  "launchAngle_1": 80,
+  "launchAngle_1": 335,
   "knockBackGrowth_1": 75,
   "effects_1": {
    "effect1": "NEUTRAL"
@@ -553,7 +553,7 @@
   "shield_damage_1": 1,
   "rebounding_1": 0,
   "transcendent_1": 0,
-  "landingLag": 10,
+  "landingLag": 13,
   "priority": 1,
   "facing_direction": 0
  },
@@ -562,7 +562,7 @@
   "hitStun_1": -20,
   "launchVelocity_1": 40,
   "launchVelocityWeight_1": 0,
-  "launchAngle_1": 80,
+  "launchAngle_1": 335,
   "knockBackGrowth_1": 75,
   "effects_1": {
    "effect1": "NEUTRAL"
@@ -572,7 +572,7 @@
   "shield_damage_1": 1,
   "rebounding_1": 0,
   "transcendent_1": 0,
-  "landingLag": 10,
+  "landingLag": 13,
   "priority": 0,
   "facing_direction": 0
  },
@@ -682,7 +682,7 @@
  "DASHATTACK_neutral": {
   "damage_1": 11.0,
   "hitStun_1": -51,
-  "launchVelocity_1": 150,
+  "launchVelocity_1": 95,
   "launchVelocityWeight_1": 0,
   "launchAngle_1": 310,
   "knockBackGrowth_1": 55,
@@ -718,7 +718,7 @@
  "DASHATTACK_sweet": {
   "damage_1": 11.0,
   "hitStun_1": -51,
-  "launchVelocity_1": 150,
+  "launchVelocity_1": 95,
   "launchVelocityWeight_1": 0,
   "launchAngle_1": 310,
   "knockBackGrowth_1": 55,
@@ -750,7 +750,7 @@
  "DASHATTACK_sour": {
   "damage_1": 11.0,
   "hitStun_1": -51,
-  "launchVelocity_1": 150,
+  "launchVelocity_1": 95,
   "launchVelocityWeight_1": 0,
   "launchAngle_1": 310,
   "knockBackGrowth_1": 55,
@@ -785,7 +785,7 @@
   "launchVelocity_1": 30,
   "launchVelocityWeight_1": 0,
   "launchAngle_1": 361,
-  "knockBackGrowth_1": 50,
+  "knockBackGrowth_1": 40,
   "effects_1": {
    "effect1": "NEUTRAL"
   },
@@ -807,7 +807,7 @@
   "launchVelocity_1": 30,
   "launchVelocityWeight_1": 0,
   "launchAngle_1": 361,
-  "knockBackGrowth_1": 50,
+  "knockBackGrowth_1": 40,
   "effects_1": {
    "effect1": "NEUTRAL"
   },
@@ -825,7 +825,7 @@
   "launchVelocity_1": 30,
   "launchVelocityWeight_1": 0,
   "launchAngle_1": 361,
-  "knockBackGrowth_1": 50,
+  "knockBackGrowth_1": 40,
   "effects_1": {
    "effect1": "NEUTRAL"
   },
@@ -843,7 +843,7 @@
   "launchVelocity_1": 40,
   "launchVelocityWeight_1": 0,
   "launchAngle_1": 277,
-  "knockBackGrowth_1": 58,
+  "knockBackGrowth_1": 44,
   "effects_1": {
    "effect1": "NEUTRAL"
   },
@@ -865,7 +865,7 @@
   "launchVelocity_1": 40,
   "launchVelocityWeight_1": 0,
   "launchAngle_1": 277,
-  "knockBackGrowth_1": 58,
+  "knockBackGrowth_1": 44,
   "effects_1": {
    "effect1": "NEUTRAL"
   },
@@ -883,7 +883,7 @@
   "launchVelocity_1": 40,
   "launchVelocityWeight_1": 0,
   "launchAngle_1": 277,
-  "knockBackGrowth_1": 58,
+  "knockBackGrowth_1": 44,
   "effects_1": {
    "effect1": "NEUTRAL"
   },
