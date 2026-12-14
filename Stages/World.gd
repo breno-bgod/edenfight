@@ -2,8 +2,11 @@ extends Node2D
 
 class_name CurrentStage
 
-# Mario/Link foram removidos no import; o fallback usa o Sandbag (personagem de teste) para os dois jogadores.
-@onready var characterSandbag = preload("res://Characters/Sandbag/Dark_Mario.tscn")
+# Fallback (Stage1 aberto direto, sem selecao): Knight (P1) vs Rogue
+# (P2), os dois personagens de teste da auditoria. O Sandbag continua
+# selecionavel como boneco de treino.
+@onready var characterKnight = preload("res://Characters/Knight/Knight.tscn")
+@onready var characterRogue = preload("res://Characters/Rogue/Rogue.tscn")
 
 @onready var gameplayGUI = get_node("GameplayGUI")
 
@@ -26,6 +29,8 @@ func _ready():
 	else:
 		add_character_to_stage()
 	setup_gui()
+	add_child(preload("res://Stages/PauseOverlay.gd").new())
+	add_child(preload("res://Stages/StageBackground.gd").new())
 	gameStartTimer = Globals.create_timer("on_gameStart_timeout", "GameStartTimer", self)
 	create_gamestart_timer()
 	var newMultiTargetCamera = multiTargetCamera.instantiate()
@@ -40,11 +45,9 @@ func add_character_to_stage():
 	for character in characterList:
 		self.add_child(character)
 		character.global_position = spawnPoints[spawnPosition].global_position
-		if !spawnPosition%2:
-			character.currentMoveDirection = Globals.MoveDirection.RIGHT
-		else:
-			character.currentMoveDirection = Globals.MoveDirection.LEFT
-			character.mirror_areas()
+		# Auditoria (pedido do Breno): rivais nascem um de frente para o
+		# outro — virados para o centro do estagio, visual 3D alinhado.
+		character.face_toward_x(Globals.centerStage.global_position.x, true)
 		spawnPosition += 1
 	
 func setup_controls_characters(character, globalControls):
@@ -60,29 +63,30 @@ func setup_controls_characters(character, globalControls):
 	character.special = globalControls.get("special")
 	
 func spawn_characters():
-	var char1 = characterSandbag.instantiate()
+	# Auditoria: controles corrigidos (antes o da esquerda respondia ao
+	# P2 e o da direita ao P1) e stocks padrao de 3.
+	var char1 = characterKnight.instantiate()
 	self.add_child(char1)
 	char1.global_position = spawnPoints[0].global_position
-	char1.currentMoveDirection = Globals.MoveDirection.RIGHT
-	char1.set_name("Sandbag")
-	char1.characterName = "Sandbag"
-	char1.stocks = 1
+	char1.face_toward_x(Globals.centerStage.global_position.x, true)
+	char1.set_name("Knight")
+	char1.characterName = "Knight"
+	char1.stocks = Globals.DEFAULT_STOCKS
 	characterList.append(char1)
 	char1.characterControls = Globals.controlsP1
 	char1.resultData.resultdata_setup(char1.get_name(), 1, char1.stocks)
-	setup_controls_characters(char1, Globals.controlsP2)
-	var char2 = characterSandbag.instantiate()
+	setup_controls_characters(char1, Globals.controlsP1)
+	var char2 = characterRogue.instantiate()
 	self.add_child(char2)
 	char2.global_position = spawnPoints[1].global_position
-	char2.currentMoveDirection = Globals.MoveDirection.LEFT
-	char2.mirror_areas()
-	char2.set_name("Sandbag2")
-	char2.characterName = "Sandbag"
-	char2.stocks = 1
+	char2.face_toward_x(Globals.centerStage.global_position.x, true)
+	char2.set_name("Rogue")
+	char2.characterName = "Rogue"
+	char2.stocks = Globals.DEFAULT_STOCKS
 	characterList.append(char2)
 	char2.characterControls = Globals.controlsP2
 	char2.resultData.resultdata_setup(char2.get_name(), 2, char2.stocks)
-	setup_controls_characters(char2, Globals.controlsP1)
+	setup_controls_characters(char2, Globals.controlsP2)
 	
 func setup_gui():
 	for character in characterList: 
