@@ -182,6 +182,13 @@ func apply_attack_clashed_character_character(attackedObject, attackDamage, hitS
 			HitBoxManager.add_colliding_hitbox(attackingObject, attackedObject, attackDamage, hitlagMultiplier, hitBoxesConnectedCopy, reboundingHitbox, transcendentHitBox, specialHitBoxEffects, isAttackedHandlerFuncRef, isAttackedHandlerParamArray)
 
 func apply_attack_clashed_character_projectile(attackedObject, attackDamage, hitStun, launchAngle, launchVectorInversion, launchVelocity, weightLaunchVelocity, knockBackScaling,  shieldDamage, shieldStunMultiplier, hitlagMultiplier, reboundingHitbox, transcendentHitBox, specialHitBoxEffects):
+	# Mecanicas/fisica: investida Despertada destroi o projetil no clash
+	# (antes o template refletia a flecha de volta).
+	var proj = attackedObject if attackedObject.is_in_group("Projectile") else attackingObject
+	var chara = attackingObject if attackingObject.is_in_group("Character") else attackedObject
+	if chara != null and chara.is_in_group("Character") and chara.projectileIntangible:
+		proj.change_state(Globals.ProjectileState.DESTROYED)
+		return
 	var isAttackedHandlerParamArray = [attackDamage, hitStun, launchAngle, launchVectorInversion, launchVelocity, weightLaunchVelocity, knockBackScaling,  attackingObject.global_position]
 	var isAttackedHandlerFuncRef = Callable(attackedObject, "is_attacked_calculations")
 	HitBoxManager.add_colliding_hitbox(attackingObject, attackedObject, attackDamage, hitlagMultiplier, hitBoxesConnectedCopy, reboundingHitbox, transcendentHitBox, specialHitBoxEffects, isAttackedHandlerFuncRef, isAttackedHandlerParamArray)

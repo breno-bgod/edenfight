@@ -17,6 +17,24 @@ var baseMaxFallSpeed = 850
 # velocidade de animacao por golpe (frame data visual), modelo 3D,
 # overrides de clip e cor. Preenchidos em set_base_stats() de cada um.
 var animSpeedMap = {}
+# Mecanicas/fisica: velocidades base de animacao dos sistemas universais
+# (dodges e subidas de borda), afinadas para os totais do genero.
+# O animSpeedMap de cada personagem sobrescreve golpe a golpe.
+const BASE_ANIM_SPEEDS = {
+	"spotdodge": 1.62,        # 42f -> ~26f (genero: 21-26f)
+	"roll": 1.25,             # 40f -> 32f (genero: 30-35f)
+	"normal_getup": 0.88,     # 30f -> 34f (genero: 34f)
+	"roll_getup": 1.70,       # 78f -> 46f (genero: 45f)
+	"ledgeAttack_getup": 0.71, # 34f -> 48f (genero: 55f; nosso ataque sai antes)
+	"jump_getup": 1.80,       # acionavel ~25f -> ~14f (genero: 14f)
+	"airdodge": 1.0,
+}
+
+func get_anim_speed(anim_name):
+	if animSpeedMap.has(anim_name):
+		return animSpeedMap[anim_name]
+	return BASE_ANIM_SPEEDS.get(anim_name, 1.0)
+
 var visualModelPath = "res://Characters/Placeholder3D/Knight.glb"
 var visualModelScale = 1.0
 var visualClipOverrides = {}
@@ -35,14 +53,34 @@ var disableInputInfluence = 1200
 var walkMaxSpeed = 300
 var runMaxSpeed = 600
 var airMaxSpeed = 500
-var airStopForce = 450
+var airStopForce = 900
 var baseFallSpeed = 850
 var maxFallSpeed = 850
 var maxFallSpeedFastFall = 1200
 var maxHitStunFallSpeed = 1500
-var groundStopForce = 1500
+var groundStopForce = 2600
 var jumpSpeed = 900
 var shortHopSpeed = 600
+# Mecanicas/fisica: pulo aereo um pouco mais fraco que o do chao
+# (genero: double jump ~85-95% do full hop). 0 = usa jumpSpeed.
+var doubleJumpSpeed = 0
+# Upspecial (recovery): impulso vertical proprio por personagem.
+# Antes o upspecial nao tinha velocidade nenhuma — recovery impossivel.
+var upspecialVelocity = 840.0
+var upspecialGravityScale = 0.55
+var helplessLandingLag = 16.0
+# Investida Despertada do Bruto: atravessa projeteis durante o ativo.
+var projectileIntangible = false
+# Especial de movimento aereo: 1 uso por tempo de ar (reseta ao pousar/borda).
+var airSpecialUsed = false
+var specialContinuing = false
+# Laboratorio de mecanicas (overlay F1/F2): ultimo golpe e ultimo hit.
+var labAttackName = ""
+var labAttackStartFrame = 0
+var labAttackLengthFrames = 0
+var labLastHitPercent = 0.0
+var labLastHitLaunchSpeed = 0.0
+var labLastHitFrame = 0
 var fallingSpeed = 1.0
 var currentMaxSpeed = baseWalkMaxSpeed
 var pushingAction = false
@@ -136,12 +174,14 @@ var backupStopAnimation = false
 var hitlagDI = Vector2.ZERO
 var hitLagFrames = 3.0
 #invincibility lengths
-var rollInvincibilityFrames = 25
-var spotdodgeInvincibilityFrames = 25
-var rollGetupInvincibilityFrames = 20
-var normalGetupInvincibilityFrames = 10
-var attackGetupInvincibilityFrames = 15
-var jumpGetupInvincibilityFrames = 15
+# Mecanicas/fisica: intangibilidades afinadas para o genero
+# (spot 3-17, roll 4-15, subidas de borda cobrindo a maior parte).
+var rollInvincibilityFrames = 12
+var spotdodgeInvincibilityFrames = 15
+var rollGetupInvincibilityFrames = 28
+var normalGetupInvincibilityFrames = 33
+var attackGetupInvincibilityFrames = 25
+var jumpGetupInvincibilityFrames = 12
 
 # Godot 4: sem no Tween; usar tween_global_position() (create_tween)
 
@@ -198,7 +238,7 @@ var lastBounceCollision = null
 var directionalAirDodgeInvicibilitFrames = 30.0
 var neutralAirDodgeInvicibilitFrames = 30.0
 var currentAirDodgeType = null
-var airDodgeVelocity = 800
+var airDodgeVelocity = 560  # Mecanicas/fisica: distancia do airdodge direcional ~175px (genero); era 800 (~530px)
 #drop platform timer 
 var platformCollisionDisabledTimer = null
 var platformCollisionDisableFrames = 30.0
@@ -436,6 +476,7 @@ func finish_attack_animation(step):
 #overwrite in character to make special moves change to different states afterwards
 func finish_special_animation(step):
 	enableSpecialInput = false
+	projectileIntangible = false
 	if state.enable_player_input():
 		if onSolidGround:
 			applySideStepFrames = true
@@ -445,7 +486,12 @@ func finish_special_animation(step):
 			disableInput = false
 		else:
 			disableInput = false
-			change_state(Globals.CharacterState.AIR)
+			# Mecanicas/fisica: upspecial no ar termina em HELPLESS
+			# (genero: recovery gasta, so deriva ate pousar/borda).
+			if currentAttack == Globals.CharacterAnimations.UPSPECIAL:
+				change_state(Globals.CharacterState.HELPLESS)
+			else:
+				change_state(Globals.CharacterState.AIR)
 			smashAttack = null
 		
 func apply_attack_animation_steps(step = 0):
@@ -466,6 +512,11 @@ func jab_animation_step(step = 0):
 	match step: 
 		0: 
 			comboNextJab = true
+			# Mecanicas/fisica: passo a frente do jab (genero) — com o
+			# decaimento de lancamento do genero, sem o passo o jab3
+			# nao alcancava mais o oponente empurrado.
+			if onSolidGround and currentAttack in [Globals.CharacterAnimations.JAB1, Globals.CharacterAnimations.JAB2]:
+				velocity.x = (300.0 if currentMoveDirection == Globals.MoveDirection.RIGHT else -300.0)
 		1:
 			comboNextJab = false
 	
@@ -510,7 +561,11 @@ func is_attacked_calculations(damage, hitStun,launchAngle, launchVectorInversion
 	var kb_units = attackedCalculatedVelocity / 5.0
 	backUpHitStunTime = clampi(int(round(0.4 * kb_units)) - 1 + int(hitStun), 5, 240)
 	# Essencia: apanhar tambem enche um pouco o medidor
-	add_essence(damage * 0.35)
+	add_essence(damage * 0.45)
+	# Laboratorio: ultimo hit sofrido (% apos o hit e velocidade de lancamento)
+	labLastHitPercent = damagePercent
+	labLastHitLaunchSpeed = attackedCalculatedVelocity
+	labLastHitFrame = Engine.get_physics_frames()
 	if characterShield.shieldBreak:
 		characterShield.shieldBreak_end()
 		
@@ -667,7 +722,7 @@ func getup_animation_step(step = 0):
 					state.create_invincibility_timer(rollGetupInvincibilityFrames)
 				"normal_getup":
 					state.create_invincibility_timer(normalGetupInvincibilityFrames)
-				"attack_getup":
+				"ledgeAttack_getup":  # Mecanicas/fisica: era "attack_getup" e o match nunca casava
 					state.create_invincibility_timer(attackGetupInvincibilityFrames)
 				"jump_getup":
 					state.create_invincibility_timer(jumpGetupInvincibilityFrames)
@@ -804,6 +859,8 @@ func change_state(new_state, transitionBufferedInput = null):
 	var changeToState = new_state
 	# Essencia: o especial potencializado termina ao sair dos estados
 	# de especial (o multiplicador nao vaza para outros golpes).
+	if new_state != Globals.CharacterState.SPECIALGROUND and new_state != Globals.CharacterState.SPECIALAIR:
+		projectileIntangible = false
 	if essenceEmpowered and new_state != Globals.CharacterState.SPECIALGROUND and new_state != Globals.CharacterState.SPECIALAIR:
 		essenceEmpowered = false
 		attackMultiplicator = 1.0
@@ -1038,6 +1095,27 @@ func initialize_special_animation_steps():
 	# Chamado pelos estados de especial ao iniciar a animacao.
 	# Essencia: se o medidor esta cheio, este especial sai potencializado.
 	try_empower_special()
+	if currentAttack == Globals.CharacterAnimations.UPSPECIAL:
+		on_upspecial_start()
+
+# --- Ganchos de mecanica de especial (mecanicas/fisica) ---
+# special_movement_physics: chamado a cada frame fisico pelos estados
+# de especial ANTES da integracao de movimento. A base nao faz nada;
+# personagens com especial de movimento (ex.: investida do Bruto)
+# sobrescrevem para comandar a velocidade durante o especial.
+func special_movement_physics(_delta):
+	pass
+
+# Upspecial = recovery: impulso vertical proprio + gravidade reduzida
+# durante a subida. Ao terminar no ar, o estado vira HELPLESS
+# (ver SpecialAirState). Cada personagem afina upspecialVelocity.
+func on_upspecial_start():
+	velocity.y = -upspecialVelocity
+	if velocity.x > airMaxSpeed:
+		velocity.x = airMaxSpeed
+	elif velocity.x < -airMaxSpeed:
+		velocity.x = -airMaxSpeed
+	gravity = baseGravity * upspecialGravityScale
 
 func check_special_animation_steps():
 	pass

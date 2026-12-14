@@ -31,6 +31,14 @@ func _process(delta):
 
 func apply_attack_connected(attackingObjectArray, attackedObject):
 	var attackingObject = attackingObjectArray[0]
+	# Mecanicas/fisica: investida Despertada (Bruto) atravessa projeteis —
+	# o projetil e destruido e nao causa dano nem hitlag.
+	if attackingObject.is_in_group("Projectile") and attackedObject.is_in_group("Character") and attackedObject.projectileIntangible:
+		attackingObject.change_state(Globals.ProjectileState.DESTROYED)
+		return
+	if attackedObject.is_in_group("Projectile") and attackingObject.is_in_group("Character") and attackingObject.projectileIntangible:
+		attackedObject.change_state(Globals.ProjectileState.DESTROYED)
+		return
 	var hitboxType = attackingObjectArray[1]
 	var attackDamage = attackingObjectArray[2]
 	var hitStun = attackingObjectArray[3]
@@ -54,7 +62,7 @@ func apply_attack_connected(attackingObjectArray, attackedObject):
 			if attackingObject.is_in_group("Character"):
 				attackedObject.lastAttackerPercent = attackingObject.damagePercent
 				attackingObject.push_stale(attackingObject.currentAttack)
-				attackingObject.add_essence(attackDamage * 0.8)
+				attackingObject.add_essence(attackDamage * 1.0)
 				if attackingObject.currentAttack in [Globals.CharacterAnimations.FSMASH, Globals.CharacterAnimations.UPSMASH, Globals.CharacterAnimations.DSMASH]:
 					attackingObject.add_essence(3.0)
 			manage_hurtbox_special_interactions_character(attackingObject, attackedObject, specialHitBoxEffects, attackDamage)
