@@ -13,6 +13,15 @@ var clashedObjectArray = {}
 var hitBoxesConnected = []
 var hitBoxesConnectedCopy = []
 
+# Auditoria: registro anti-retrigger. Uma ativacao de hitbox acerta
+# cada alvo UMA vez. Sem isso, o seek pos-hitlag reaplicava
+# disabled=false e o mesmo jab acertava 12x (medido: 30 de dano).
+# Limpo a cada novo golpe (State.play_attack_animation / projetil).
+var hitRegistry = {}
+
+func clear_hit_registry():
+	hitRegistry.clear()
+
 var hitBoxesClashed = []
 
 enum HitBoxType {SOUR, NEUTRAL, SWEET, SPECIAL}
@@ -110,6 +119,8 @@ func set_hitbox_data(attackedObject, hbType, interactionType):
 	if attackingObject.is_in_group("Character"):
 		if attackingObject.currentAttack == Globals.CharacterAnimations.COUNTER:
 			attackDamage = clamp(attackingObject.bufferedCounterDamage, attackDamage, 100)
+		# Auditoria: staleness — repetir o golpe reduz o dano
+		attackDamage *= attackingObject.stale_multiplier(attackingObject.currentAttack)
 		attackDamage *= attackingObject.get_attack_damage_multipliers()
 	#add charge projectile multipliers
 	if attackingObject.is_in_group("Projectile"):
@@ -219,10 +230,15 @@ func check_hitbox_areas(area, hitboxType):
 	elif area.is_in_group("Hurtbox")\
 	&& area.get_parent().get_parent() != attackingObject:
 		attackedObject = area.get_parent().get_parent()
-		if is_projectile_parentNode_interaction(attackingObject, attackedObject):
-			return 
+		# Auditoria: grab e uma interacao distinta do golpe — nao pode
+		# ser bloqueado pelo registro anti-retrigger do golpe anterior
 		if check_character_grab(attackedObject):
 			return 
+		if hitRegistry.has(attackedObject):
+			return
+		if is_projectile_parentNode_interaction(attackingObject, attackedObject):
+			return 
+		hitRegistry[attackedObject] = true
 		if !connectedObjectArray.has(attackedObject):
 			connectedObjectArray[attackedObject] = set_hightest_priority_hitbox(attackingObject, hitboxType)
 		else:
@@ -232,6 +248,8 @@ func check_hitbox_areas(area, hitboxType):
 	elif area.is_in_group("HurtboxProjectile")\
 	&& area.get_parent() != attackingObject:
 		attackedObject = area.get_parent()
+		if hitRegistry.has(attackedObject):
+			return
 		if check_item_catch(attackingObject, attackedObject):
 			return 
 		if is_projectile_parentNode_interaction(attackingObject, attackedObject):

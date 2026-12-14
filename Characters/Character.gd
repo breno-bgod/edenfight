@@ -10,6 +10,25 @@ var baseRunMaxSpeed = 600
 var baseStopForce = 1500
 var baseJumpSpeed = 850
 var baseAirSpeed = 600
+# Auditoria: bases para reset_all nao apagar os stats do personagem.
+var baseAirMaxSpeed = 500
+var baseMaxFallSpeed = 850
+# Identidade por personagem (base comum + dados proprios):
+# velocidade de animacao por golpe (frame data visual), modelo 3D,
+# overrides de clip e cor. Preenchidos em set_base_stats() de cada um.
+var animSpeedMap = {}
+var visualModelPath = "res://Characters/Placeholder3D/Knight.glb"
+var visualModelScale = 1.0
+var visualClipOverrides = {}
+var visualTint = Color.WHITE
+var hudColor = Color.WHITE
+# Sistema original Eden Fight: Essencia (ver Globals.eden_essence_enabled)
+var essence = 0.0
+var essenceEmpowered = false
+# Staleness do genero: fila dos ultimos 9 golpes que conectaram
+var staleQueue = []
+# % do atacante no ultimo hit (para o "rage" leve)
+var lastAttackerPercent = 0.0
 @export var damagePercent = 0.0
 #walkforce is only used when no input is detected to slow the character down
 var disableInputInfluence = 1200
@@ -31,7 +50,8 @@ var droppedPlatform = false
 var walkThreashold = 0.35
 #jump
 var jumpCount = 0
-var availabelJumps = 10
+# Auditoria: era 10 (9 pulos aereos). Genero: pulo do chao + 1 aereo.
+var availabelJumps = 2
 var airTime = 0
 #platform
 var platformCollision = null
@@ -74,7 +94,9 @@ var launchSpeedDecay = 0.025
 var shortHitStun = false
 var groundHitStun = 3.0
 var getupRollDistance = 100
-var tumblingThreashold = 600
+# Auditoria: tumble a partir de 80 unidades de knockback (80*5 px/s),
+# como no genero; era 600 (120 unidades).
+var tumblingThreashold = 400
 var characterBouncing = false
 var lastVelocity = Vector2.ZERO
 var bounceThreashold = 600
@@ -137,6 +159,8 @@ var hurtBox
 # false = sprites placeholder da M1. Fisica/hitboxes nao mudam nos dois modos.
 @export var use_3d_visual = true
 var visual3d = null
+# Escala base do corpo (capturada no _ready) para o espelhamento
+var baseScale = 2.0
 
 var attackData = null
 var attackDataEnum = null
@@ -248,7 +272,7 @@ var multiObjectsConnected = false
 var cancelChargeTransition = null
 #gui
 var characterGUI = null
-var characterIcon = null
+var characterIcon = preload("res://icon.png")
 var characterLogo = null 
 var characterRender = null
 #stocks
@@ -264,6 +288,7 @@ var currentPartSmashAttack = 0
 var comboNextSmash = false
 
 func _ready():
+	baseScale = absf(scale.x) if absf(scale.x) > 0.01 else 2.0
 	self.set_collision_mask_value(1,false)
 	self.set_collision_mask_value(3,true)
 	animatedSprite.set_position(Vector2(0,0))
@@ -338,9 +363,11 @@ func snap_edge(collidingEdge):
 	elif currentMoveDirection == Globals.MoveDirection.LEFT && collidingEdge.edgeSnapDirection == "left": 
 		currentMoveDirection = Globals.MoveDirection.RIGHT
 		mirror_areas()
-	var targetPosition = collidingEdge.global_position + Vector2((characterSprite.sprite_frames.get_frame_texture("idle",0).get_size()/2).x,(characterSprite.sprite_frames.get_frame_texture("idle",0).get_size()/4).y)
+	# Auditoria: pendura mais baixo (maos na borda, corpo abaixo do
+	# palco); com size/4 o personagem flutuava com as maos acima da borda
+	var targetPosition = collidingEdge.global_position + Vector2((characterSprite.sprite_frames.get_frame_texture("idle",0).get_size()/2).x,(characterSprite.sprite_frames.get_frame_texture("idle",0).get_size()/4).y + 24.0)
 	if self.global_position < collidingEdge.centerStage.global_position:
-		targetPosition = collidingEdge.global_position + Vector2(-(characterSprite.sprite_frames.get_frame_texture("idle",0).get_size()/2).x,(characterSprite.sprite_frames.get_frame_texture("idle",0).get_size()/4).y)
+		targetPosition = collidingEdge.global_position + Vector2(-(characterSprite.sprite_frames.get_frame_texture("idle",0).get_size()/2).x,(characterSprite.sprite_frames.get_frame_texture("idle",0).get_size()/4).y + 24.0)
 	state.play_animation("edgeSnap")
 	await tween_global_position(targetPosition, animationPlayer.get_current_animation_length()).finished
 	#calculate edge Invincibility time
@@ -468,13 +495,22 @@ func is_attacked_calculations(damage, hitStun,launchAngle, launchVectorInversion
 		var launchVector = calculate_launch_vector(launchAngle, attackedCalculatedVelocity)
 		if launchVectorInversion:
 			launchVector.x = launchVector.x*-1
-		initLaunchVelocity = launchVector
+		# Auditoria: initLaunchVelocity e o VETOR COMPLETO (direcao x KB).
+		# O template guardava so a direcao unitaria e o lancamento
+		# aplicava 1 px/s — ninguem voava, combos/KO nao existiam.
+		initLaunchVelocity = launchVector * attackedCalculatedVelocity
 	if attackedCalculatedVelocity > tumblingThreashold || currentState == Globals.CharacterState.INGRAB:
 	#todo: calculate if in tumble animation
 		shortHitStun = false
 	else: 
 		shortHitStun = true
-	backUpHitStunTime = hitStun
+	# Auditoria: hitstun derivado do knockback (genero: 0.4*KB - 1, min 5),
+	# para os combos escalarem com a %. O hitStun do JSON vira BONUS por
+	# golpe (calibrado para preservar o comportamento a 0%).
+	var kb_units = attackedCalculatedVelocity / 5.0
+	backUpHitStunTime = clampi(int(round(0.4 * kb_units)) - 1 + int(hitStun), 5, 240)
+	# Essencia: apanhar tambem enche um pouco o medidor
+	add_essence(damage * 0.35)
 	if characterShield.shieldBreak:
 		characterShield.shieldBreak_end()
 		
@@ -499,27 +535,30 @@ func is_attacked_calculations_perfect_shield():
 	#todo: add perfect shield animation and particle effects
 	print("perfect shield")
 	
-func is_attacked_in_shield_calculations(damage, shieldStunMultiplier, shieldDamage, attackingObjectGlobalPosition):
+func is_attacked_in_shield_calculations(damage, shieldStunMultiplier, shieldDamage, attackingObject):
 	shieldStunFrames = int(floor(damage * 0.8 * shieldStunMultiplier + 2))
 	characterShield.buffer_shield_damage(damage, shieldDamage)
-#	characterShield.apply_shield_damage(damage, shieldDamage)
-	#todo: calculate shield hit pushback
-	var pushBack = 0
+	# Auditoria: pushback do escudo escala com o dano (era fixo em 400)
+	# e o atacante tambem e empurrado um pouco (como no genero).
 	velocity = Vector2.ZERO
 	var pushDirection = 1
-	if attackingObjectGlobalPosition.x <= self.global_position.x:
+	if attackingObject.global_position.x <= self.global_position.x:
 		pushDirection = 1
-	elif attackingObjectGlobalPosition.x >= self.global_position.x:
+	elif attackingObject.global_position.x >= self.global_position.x:
 		pushDirection = -1
-	initLaunchVelocity = pushDirection * Vector2(400, 0)
+	var pushSpeed = clampf(150.0 + damage * 25.0, 150.0, 700.0)
+	initLaunchVelocity = pushDirection * Vector2(pushSpeed, 0)
+	if attackingObject.is_in_group("Character") and attackingObject.onSolidGround != null:
+		attackingObject.velocity.x = -pushDirection * clampf(80.0 + damage * 8.0, 80.0, 240.0)
 	bufferHitLagFrames = hitLagFrames
-	#((damage * parameters.shield.mult * projectileMult * perfectshieldMult * groundedMult * aerialMult) + parameters.shield.constant) * 0.09 * perfectshieldMult2;
 	
 func calculate_attack_knockback(attackDamage, attackBaseKnockBack, knockBackScaling):
-#	print("CALCULATING")
 	var calculatedKnockBack = (((((damagePercent/2+(damagePercent*attackDamage)/4)*200/(weight*100/2+100)*1.4)+18)*knockBackScaling)+(attackBaseKnockBack))*1
-#	var calculatedKnockBack = attackBaseKnockBack*7+((damagePercent/2+(damagePercent*attackDamage)/4)*5*knockBackScaling)*(2/weight)
-#	print("calculatedKnockBack " +str(calculatedKnockBack))
+	# Auditoria: agachar reduz o knockback (crouch-cancel leve do genero)
+	if currentState == Globals.CharacterState.CROUCH:
+		calculatedKnockBack *= 0.85
+	# Auditoria: "rage" leve — atacante com % alto bate um pouco mais forte
+	calculatedKnockBack *= 1.0 + 0.1 * clampf(lastAttackerPercent / 150.0, 0.0, 1.0)
 	return calculatedKnockBack * 5
 	
 func calculate_attack_knockback_weight_based(attackDamage, attackBaseKnockBack, knockBackScaling):
@@ -534,6 +573,10 @@ func apply_throw(actionType):
 	var attackDamage = currentAttackData["damage"]
 	if actionType == Globals.CharacterAnimations.GRABJAB:
 		return
+	# Essencia + staleness do throw (quem joga e o grabber)
+	inGrabByCharacter.add_essence(3.0)
+	inGrabByCharacter.push_stale(actionType)
+	lastAttackerPercent = inGrabByCharacter.damagePercent
 	var hitStun = currentAttackData["hitStun"]
 	var launchAngle = deg_to_rad(currentAttackData["launchAngle"])
 	var launchVector = Vector2(cos(launchAngle), sin(launchAngle))
@@ -667,7 +710,10 @@ func apply_grab_animation_step(step = 0):
 					change_state(Globals.CharacterState.GROUND)
 			else: 
 				velocity.x = 0
-				state.create_grab_timer(grabFrames)
+				# Auditoria: duracao do grab escala com a % da vitima
+				# (genero); a vitima encurta mashando (InGrabState).
+				var grab_duration = clampi(50 + int(grabbedCharacter.damagePercent * 1.2), 50, 300)
+				state.create_grab_timer(grab_duration)
 				
 func disable_input_animation_step(step = 0):
 	match step: 
@@ -689,8 +735,11 @@ func apply_throw_animation_step(step = 0):
 			toggle_all_hitboxes("off")
 		1:
 			state.gravity_on_off("on")
-			grabbedCharacter.apply_throw(currentAttack)
-			grabbedCharacter = null
+			# Auditoria: o agarrado pode ter escapado (mash) antes do
+			# step do throw — sem guarda, apply_throw em Nil quebrava
+			if grabbedCharacter != null:
+				grabbedCharacter.apply_throw(currentAttack)
+				grabbedCharacter = null
 			state.create_hitlag_timer(hitLagFrames)
 		2: 
 			disableInput = false
@@ -753,6 +802,13 @@ func _on_AnimationPlayer_animation_finished(anim_name):
 
 func change_state(new_state, transitionBufferedInput = null):
 	var changeToState = new_state
+	# Essencia: o especial potencializado termina ao sair dos estados
+	# de especial (o multiplicador nao vaza para outros golpes).
+	if essenceEmpowered and new_state != Globals.CharacterState.SPECIALGROUND and new_state != Globals.CharacterState.SPECIALAIR:
+		essenceEmpowered = false
+		attackMultiplicator = 1.0
+		if visual3d != null:
+			visual3d.set_empowered(false)
 	if state != null:
 		var returnValues = check_state_transition(changeToState, transitionBufferedInput)
 		changeToState = returnValues[0]
@@ -899,15 +955,17 @@ func on_grab_release():
 	change_state(Globals.CharacterState.AIR)
 
 func calculate_hitlag_di():
-	var verticalInfluence = 0.17
-	var horizontalInfluence = 0.09
-	var originalLaunchRadian = atan2(initLaunchVelocity.y, initLaunchVelocity.x)
-	var influenceDirection = 1
-#	if initLaunchVelocity.y >= 0:
-#		influenceDirection = -1
-	var newLaunchRadian = originalLaunchRadian + (verticalInfluence*influenceDirection) * hitlagDI.x
-	velocity = Vector2(cos(newLaunchRadian), sin(newLaunchRadian)) * attackedCalculatedVelocity
-	velocity -= velocity * (horizontalInfluence * hitlagDI.y)
+	# Auditoria: DI gira o lancamento pela componente PERPENDICULAR do
+	# input (max 0.17 rad ~ 9,7 graus), como no genero. Input ao longo
+	# do lancamento nao muda nada; sem escala de velocidade.
+	if initLaunchVelocity == Vector2.ZERO:
+		velocity = initLaunchVelocity
+		return
+	var launch_dir = initLaunchVelocity.normalized()
+	var input_vec = Vector2(hitlagDI.x, hitlagDI.y)
+	var perp = launch_dir.cross(input_vec)
+	var angle = clampf(perp, -1.0, 1.0) * 0.17
+	velocity = initLaunchVelocity.rotated(angle)
 		
 #called whenever character is attacked
 func is_attacked_handler(hitLagFrames, attackingObject):
@@ -978,9 +1036,8 @@ func change_to_special_state():
 
 func initialize_special_animation_steps():
 	# Chamado pelos estados de especial ao iniciar a animacao.
-	# Personagens com especiais em etapas sobrescrevem (ex.: spawnar
-	# projetil no step certo via apply_special_animation_steps).
-	pass
+	# Essencia: se o medidor esta cheio, este especial sai potencializado.
+	try_empower_special()
 
 func check_special_animation_steps():
 	pass
@@ -1073,13 +1130,23 @@ func get_input_direction_y():
 	return Input.get_action_strength(down) - Input.get_action_strength(up)
 	
 func mirror_areas():
-	match currentMoveDirection:
-		Globals.MoveDirection.LEFT:
-			apply_scale(Vector2(-1, 1))
-#			set_scale(Vector2(-1*abs(get_scale().x), abs(get_scale().y)))
-		Globals.MoveDirection.RIGHT:
-			apply_scale(Vector2(-1, 1))
-#			set_scale(Vector2(-1*abs(get_scale().x), -1*abs(get_scale().y)))
+	# Auditoria: espelhamento deterministico a partir da direcao atual
+	# (antes apply_scale(-1,1) nos dois sentidos = toggle cego, fragil
+	# e dependente de quantas vezes era chamado).
+	var dir_sign = -1.0 if currentMoveDirection == Globals.MoveDirection.LEFT else 1.0
+	transform = Transform2D(Vector2(baseScale * dir_sign, 0), Vector2(0, baseScale), position)
+
+# Vira o personagem para uma direcao (spawn/respawn/turnaround).
+func face_direction(dir, snap_visual = false):
+	if currentMoveDirection != dir:
+		currentMoveDirection = dir
+		mirror_areas()
+	if snap_visual and visual3d != null:
+		visual3d.snap_facing()
+
+# Vira o personagem para um x do mundo (centro do estagio/oponente).
+func face_toward_x(world_x, snap_visual = false):
+	face_direction(Globals.MoveDirection.RIGHT if world_x >= global_position.x else Globals.MoveDirection.LEFT, snap_visual)
 
 func attack_handler_air_throw_attack():
 	if (abs(get_input_direction_x()) == 0) \
@@ -1167,8 +1234,51 @@ func apply_charge_projectile_pushback(pushVelocity):
 				velocity.x -= pushVelocity
 				
 func get_attack_damage_multipliers():
-	print(attackMultiplicator)
 	return smashAttackMultiplier * attackMultiplicator
+
+# Limpa o registro anti-retrigger das hitboxes (novo golpe/ativacao)
+func clear_hit_registry():
+	var hb = get_node_or_null("AnimatedSprite2D/HitBoxes")
+	if hb != null and hb.has_method("clear_hit_registry"):
+		hb.clear_hit_registry()
+
+# --- Essencia (sistema original do Eden Fight, atras de flag) ---
+# Medidor 0-100: enche ao acertar (0.8/%), ao apanhar (0.35/%) e com
+# smash/throw (+3). Cheio, o proximo especial vira "Especial
+# Despertado": dano x1.5 (o knockback sobe pela formula) e esvazia.
+func add_essence(amount):
+	if !Globals.eden_essence_enabled:
+		return
+	essence = clampf(essence + amount, 0.0, 100.0)
+	if characterGUI != null and characterGUI.has_method("set_essence"):
+		characterGUI.set_essence(essence / 100.0)
+
+func try_empower_special():
+	if !Globals.eden_essence_enabled or essenceEmpowered:
+		return false
+	if essence >= 100.0:
+		essence = 0.0
+		essenceEmpowered = true
+		attackMultiplicator = 1.5
+		if characterGUI != null and characterGUI.has_method("set_essence"):
+			characterGUI.set_essence(0.0)
+		if visual3d != null:
+			visual3d.set_empowered(true)
+		return true
+	return false
+
+# --- Staleness (genero): repetir o mesmo golpe enfraquece o dano ---
+func stale_multiplier(move):
+	var count = 0
+	for m in staleQueue:
+		if m == move:
+			count += 1
+	return maxf(1.0 - 0.08 * count, 0.6)
+
+func push_stale(move):
+	staleQueue.append(move)
+	if staleQueue.size() > 9:
+		staleQueue.pop_front()
 				
 func check_move_connected_interaction():
 	pass
@@ -1180,11 +1290,19 @@ func start_game():
 func reset_all():
 	stocks -= 1
 	damagePercent = 0.0
-	walkMaxSpeed = 300
-	runMaxSpeed = 600
-	airMaxSpeed = 500
-	maxFallSpeed = baseFallSpeed
+	# Auditoria: restaura os stats BASE do personagem (antes valores
+	# fixos do Sandbag apagavam a identidade apos o respawn).
+	walkMaxSpeed = baseWalkMaxSpeed
+	runMaxSpeed = baseRunMaxSpeed
+	airMaxSpeed = baseAirMaxSpeed
+	maxFallSpeed = baseMaxFallSpeed
 	currentMaxSpeed = baseWalkMaxSpeed
+	essence = 0.0
+	essenceEmpowered = false
+	if characterGUI != null and characterGUI.has_method("set_essence"):
+		characterGUI.set_essence(0.0)
+	if visual3d != null:
+		visual3d.set_empowered(false)
 	pushingAction = false
 	droppedPlatform = false
 	#jump
@@ -1226,7 +1344,7 @@ func reset_all():
 	#grab
 	grabbedCharacter = null
 	inGrabByCharacter = null
-	gravity = 2000
+	gravity = baseGravity
 	#hitlag 
 	backUpHitStunTime = 0
 	backUpDisableInputDI = false
