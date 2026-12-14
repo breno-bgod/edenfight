@@ -119,21 +119,23 @@ expand = true
 [node name="CharacterName" type="MarginContainer" parent="VBoxContainer/HBoxContainer/VBoxContainer"]
 offset_top = 59.0
 offset_right = 140.0
-offset_bottom = 73.0
+offset_bottom = 86.0
 
 [node name="CharacterNameBg" type="TextureRect" parent="VBoxContainer/HBoxContainer/VBoxContainer/CharacterName"]
 modulate = Color( 0, 0, 0, 1 )
 offset_right = 140.0
-offset_bottom = 14.0
-custom_minimum_size = Vector2( 128, 14 )
+offset_bottom = 24.0
+custom_minimum_size = Vector2( 128, 24 )
 texture = ExtResource( 5 )
 expand = true
 stretch_mode = 1
 
 [node name="CharacterNameLabel" type="RichTextLabel" parent="VBoxContainer/HBoxContainer/VBoxContainer/CharacterName"]
+offset_top = -2.0
 offset_right = 140.0
-offset_bottom = 14.0
-custom_minimum_size = Vector2( 128, 14 )
+offset_bottom = 24.0
+custom_minimum_size = Vector2( 128, 24 )
+theme_override_font_sizes/normal_font_size = 16
 theme_override_fonts/normal_font = SubResource( 4 )
 bbcode_enabled = true
 text = "[center]Character Name[/center]"

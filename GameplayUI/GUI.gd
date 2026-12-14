@@ -13,6 +13,8 @@ var timerSet = false
 # Called when the node enters the scene tree for the first time.
 func _ready():
 	update_timer(Globals.roundTime/60)
+	# Auditoria: sem isto o timeout nao encerrava a partida
+	gameGUITimer.timeout.connect(func(): Globals.on_time_up())
 	
 func _process(delta):
 	if timerSet:
@@ -49,6 +51,9 @@ func game_set():
 	gameStartOverlay.game_set()
 	gameGUITimer.stop()
 	timerSet = false
+	# Auditoria: nao empilha timers de troca de cena
+	if gameSetTimer != null:
+		gameSetTimer.stop()
 	gameSetTimer = Globals.create_timer("on_gameset_timeout", "Gamesettimer", self)
 	create_gameset_timer(gameSetFrames)
 	
