@@ -1,8 +1,8 @@
 [gd_scene load_steps=3 format=2]
 
-[ext_resource path="res://Fonts/strenuous.black.ttf" type="DynamicFontData" id=1]
+[ext_resource path="res://Fonts/strenuous.black.ttf" type="FontFile" id=1]
 
-[sub_resource type="DynamicFont" id=1]
+[sub_resource type="FontFile" id=1]
 size = 80
 font_data = ExtResource( 1 )
 
@@ -16,26 +16,26 @@ __meta__ = {
 }
 
 [node name="MarginContainer" type="MarginContainer" parent="."]
-margin_top = 250.0
-margin_right = 1024.0
-margin_bottom = 350.0
+offset_top = 250.0
+offset_right = 1024.0
+offset_bottom = 350.0
 size_flags_horizontal = 3
 size_flags_vertical = 4
 
 [node name="ColorRect" type="ColorRect" parent="MarginContainer"]
-margin_right = 1024.0
-margin_bottom = 100.0
-rect_min_size = Vector2( 0, 100 )
+offset_right = 1024.0
+offset_bottom = 100.0
+custom_minimum_size = Vector2( 0, 100 )
 size_flags_horizontal = 3
 size_flags_vertical = 4
 
 [node name="ReadyText" type="RichTextLabel" parent="MarginContainer"]
-margin_right = 1024.0
-margin_bottom = 100.0
+offset_right = 1024.0
+offset_bottom = 100.0
 size_flags_horizontal = 3
 size_flags_vertical = 7
-custom_fonts/normal_font = SubResource( 1 )
-custom_colors/default_color = Color( 0, 0, 0, 1 )
+theme_override_fonts/normal_font = SubResource( 1 )
+theme_override_colors/default_color = Color( 0, 0, 0, 1 )
 bbcode_enabled = true
-bbcode_text = "[center]Ready to Fight[/center]"
+text = "[center]Ready to Fight[/center]"
 text = "Ready to Fight"
