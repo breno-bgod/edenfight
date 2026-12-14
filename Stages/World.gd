@@ -30,6 +30,8 @@ func _ready():
 		add_character_to_stage()
 	setup_gui()
 	add_child(preload("res://Stages/PauseOverlay.gd").new())
+	# Laboratorio de mecanicas (F1 hitboxes, F2 dados, F3 CPU) — desligado por padrao
+	add_child(preload("res://Stages/LabOverlay.gd").new())
 	add_child(preload("res://Stages/StageBackground.gd").new())
 	gameStartTimer = Globals.create_timer("on_gameStart_timeout", "GameStartTimer", self)
 	create_gamestart_timer()
