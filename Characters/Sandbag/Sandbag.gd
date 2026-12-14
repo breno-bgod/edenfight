@@ -35,7 +35,8 @@ func set_base_stats():
 	walkMaxSpeed = 300
 	runMaxSpeed = 600
 	baseRunMaxSpeed = 600
-	jabCombo = 1
+	jabCombo = 2
+	currentMaxSpeed = baseWalkMaxSpeed  # Auditoria: sincroniza com os stats proprios
 
 func apply_attack_movement_stats(step = 0):
 	match currentAttack:
