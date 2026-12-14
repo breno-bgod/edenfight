@@ -7,6 +7,7 @@ var bReverseTimer = null
 var bReverseFrames = 4.0
 
 func _ready():
+	super()
 	landingLagTimer = Globals.create_timer("on_landingLag_timeout", "LandingLagTimer", self)
 	character.currentHitBox = 1
 	if !character.airGroundMoveTransition: 
@@ -23,7 +24,7 @@ func switch_to_current_state_again(transitionBufferedInput):
 	self.transitionBufferedInput = transitionBufferedInput
 				
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	bufferedInput = character.moveTransitionBufferedInput
 	bReverseTimer = Globals.create_timer("on_b_reverse_timeout", "bReverseTimer", self)
 	
@@ -47,7 +48,7 @@ func manage_transition_buffered_input():
 	create_b_reverse_timer(bReverseFrames)
 	
 func manage_buffered_input():
-	.manage_buffered_input_ground()
+	super.manage_buffered_input_ground()
 	initialize_superarmour()
 	character.disableInputDI = manage_disabled_inputDI()
 	bufferedInput = null
@@ -57,7 +58,7 @@ func handle_input_disabled(_delta):
 		var animationFramesLeft = int((animationPlayer.get_current_animation_length()-animationPlayer.get_current_animation_position())*60)
 		if animationFramesLeft <= character.bufferInputWindow\
 		&& bufferedInput == null: 
-			.buffer_input()
+			super.buffer_input()
 
 func _physics_process(_delta):
 	if !stateDone && !hitlagTimer.get_time_left():

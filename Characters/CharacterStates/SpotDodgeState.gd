@@ -3,11 +3,12 @@ extends State
 class_name SpotDodgeState
 
 func _ready():
+	super()
 	play_animation("spotdodge")
 #	create_invincibility_timer()
 
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 
 func manage_buffered_input():
 	manage_buffered_input_ground()

@@ -2,7 +2,7 @@ extends State
 
 class_name RespawnState
 
-onready var revivalPlatform = preload("res://RevivalPlatform/RevivalPlatform.tscn")
+@onready var revivalPlatform = preload("res://RevivalPlatform/RevivalPlatform.tscn")
 var tempRevivalPlatform = null
 
 var respawnTimer = null
@@ -12,15 +12,16 @@ var respawnPlatformTimer = null
 var respawnPlatformFrames = 100.0
 
 func _ready():
+	super()
 	create_respawn_timer(respawnFrames)
 	create_invincibility_timer(respawnInvincibilityFrames)
-	tempRevivalPlatform = revivalPlatform.instance()
+	tempRevivalPlatform = revivalPlatform.instantiate()
 	character.add_child(tempRevivalPlatform)
 	tempRevivalPlatform.position.y += character.get_character_size().y/3
 	character.bufferInvincibilityFrames = 120.0
 	
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	character.reset_all()
 	character.global_position = Globals.centerStage.respawnPositions[Globals.respawningCharacters.find(character)]
 	respawnTimer = Globals.create_timer("on_respawn_timeout", "RespawnTimer", self)
@@ -61,10 +62,8 @@ func create_respawn_timer(waitTimer):
 	Globals.start_timer(respawnTimer, waitTimer)
 	
 func on_respawn_timeout():
-	character.tween.interpolate_property(character, "global_position", character.global_position, character.global_position + Vector2(0,1000) , invincibilityTimer.get_time_left()/2, Tween.TRANS_LINEAR, Tween.EASE_IN)
-	character.tween.start()
 	play_animation("idle")
-	yield(character.tween, "tween_all_completed")
+	await character.tween_global_position(character.global_position + Vector2(0,1000), invincibilityTimer.get_time_left()/2).finished
 	character.disableInput = false
 	create_respawn_platform_timer(respawnPlatformFrames)
 

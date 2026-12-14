@@ -7,6 +7,7 @@ var shieldBreakFrames = 500.0
 var shieldBreakVelocity = Vector2(0,-1000)
 
 func _ready():
+	super()
 	character.characterShield.disable_shield()
 	character.disableInput = true
 	character.onSolidGround = null
@@ -16,7 +17,7 @@ func _ready():
 	play_animation("shieldBreakStart")
 	
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	character.velocity = shieldBreakVelocity
 	character.jumpCount = 0
 	character.airdodgeAvailable = true
@@ -32,7 +33,7 @@ func handle_input(_delta):
 
 func handle_input_disabled(_delta):
 	if !bufferedInput:
-		.buffer_input()
+		super.buffer_input()
 	
 func _physics_process(_delta):
 	if !stateDone:

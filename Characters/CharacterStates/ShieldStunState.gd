@@ -6,11 +6,12 @@ var shieldStunTimer = null
 #var shieldStunFrames = 0
 
 func _ready():
+	super()
 	shieldStunTimer = Globals.create_timer("on_shieldStun_timeout", "ShieldStunTimer", self)
 	create_hitlagAttacked_timer(character.bufferHitLagFrames)
 
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	character.disableInput = true 
 	character.characterShield.enable_shield()
 	CharacterInteractionHandler.remove_ground_colliding_character(character)
@@ -36,7 +37,7 @@ func _physics_process(_delta):
 	
 func create_shieldStun_timer(waitTime):
 	character.disableInput = true
-	character.set_collision_mask_bit(0,false)
+	character.set_collision_mask_value(1,false)
 	Globals.start_timer(shieldStunTimer, waitTime)
 	
 func on_shieldStun_timeout():
@@ -49,11 +50,11 @@ func on_shieldStun_timeout():
 		character.change_state(Globals.CharacterState.SHIELD)
 		
 func create_hitlagAttacked_timer(waitTime):
-	.create_hitlagAttacked_timer(waitTime)
+	super.create_hitlagAttacked_timer(waitTime)
 	character.characterShield.pause_shield()
 		
 func on_hitlagAttacked_timeout():
-	.on_hitlagAttacked_timeout()
+	super.on_hitlagAttacked_timeout()
 	character.characterShield.unpause_shield()
 	character.characterShield.apply_shield_damage()
 	if character.characterShield.shieldBreak:

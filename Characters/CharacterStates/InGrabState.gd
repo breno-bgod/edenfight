@@ -3,6 +3,7 @@ extends State
 class_name InGrabState
 
 func _ready():
+	super()
 	character.characterShield.disable_shield()
 	reset_gravity()
 	character.chargingSmashAttack = false
@@ -13,7 +14,7 @@ func _ready():
 	play_animation("ingrab")
 	
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	character.disableInput = false
 	character.initLaunchVelocity = Vector2.ZERO
 	character.airTime = 0

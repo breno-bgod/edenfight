@@ -23,6 +23,25 @@ var invincibilityFrames
 #hitlag 
 var hitlagTimer = null
 var hitlagAttackedTimer = null
+# Posicao da animacao ao pausar (hitlag). No Godot 3, stop(false)+play()
+# retomava do mesmo ponto; no Godot 4, play() apos pause() pode reiniciar
+# a animacao e re-disparar hitboxes. Guardamos nome+posicao e retomamos
+# com seek para preservar o comportamento.
+var pausedAnimName = ""
+var pausedAnimPos = 0.0
+
+func pause_animation():
+	if animationPlayer.is_playing():
+		pausedAnimName = animationPlayer.current_animation
+		pausedAnimPos = animationPlayer.current_animation_position
+	animationPlayer.pause()
+
+func resume_animation():
+	if pausedAnimName != "":
+		animationPlayer.play(pausedAnimName)
+		animationPlayer.seek(pausedAnimPos, true)
+	else:
+		animationPlayer.play()
 #hitStun 
 var hitStunTimer = null
 var hitStunTimerDone = true
@@ -160,13 +179,17 @@ func handle_input_disabled(_delta):
 func process_movement_physics(_delta):
 	character.velocity.x = move_toward(character.velocity.x, 0, character.groundStopForce * _delta)
 	calculate_vertical_velocity(_delta)
-	character.velocity = character.move_and_slide(character.velocity)
+	character.set_velocity(character.velocity)
+	character.move_and_slide()
+	character.velocity = character.velocity
 	
 func process_movement_physics_air(_delta):
 	character.velocity.x = move_toward(character.velocity.x, 0, character.airStopForce * _delta)
 	character.velocity.x = clamp(character.velocity.x, -character.airMaxSpeed, character.airMaxSpeed)
 	calculate_vertical_velocity(_delta)
-	character.velocity = character.move_and_slide(character.velocity)     
+	character.set_velocity(character.velocity)
+	character.move_and_slide()
+	character.velocity = character.velocity     
 
 	
 func process_disable_input_direction_influence(_delta):
@@ -305,7 +328,9 @@ func switch_to_current_state_again(transitionBufferedInput):
 
 func input_movement_physics(_delta):
 #	character.move_and_slide(character.velocity, Vector2.UP)
-	character.move_and_slide(character.velocity)
+	character.set_velocity(character.velocity)
+	character.move_and_slide()
+	character.velocity
 
 func calculate_vertical_velocity(_delta):
 	character.velocity.y += character.gravity * _delta
@@ -326,7 +351,7 @@ func get_input_direction_y():
 	
 func play_animation(animationToPlay, queue = false):
 #	print("play " +str(animationToPlay) +str(queue))
-	animationPlayer.playback_speed = 1
+	animationPlayer.speed_scale = 1.0
 	reset_animatedSprite()
 	if queue:
 		animationPlayer.queue(animationToPlay)
@@ -336,7 +361,7 @@ func play_animation(animationToPlay, queue = false):
 		
 func play_attack_animation(animationToPlay, queue = false):
 	character.disableInput = true
-	animationPlayer.playback_speed = 1
+	animationPlayer.speed_scale = 1.0
 	reset_animatedSprite()
 	if queue: 
 		animationPlayer.queue(animationToPlay)
@@ -355,7 +380,7 @@ func reset_interactionareas():
 
 func check_in_air():
 	if character.gravity != 0:
-		if !character.get_slide_count():
+		if !character.get_slide_collision_count():
 			if character.velocity.x == 0: 
 				character.velocity.x = character.stopAreaVelocity.x
 			character.jumpCount = 1
@@ -363,7 +388,7 @@ func check_in_air():
 	return false
 	
 func check_ground_platform_collision(platformCollisionDisabledTimerRunning = 0):
-	if character.velocity.y >= 0 && character.get_slide_count():
+	if character.velocity.y >= 0 && character.get_slide_collision_count():
 		var collision = character.get_slide_collision(0)
 		if ((collision.get_collider().is_in_group("Platform")\
 		&& platformCollisionDisabledTimerRunning == 0)\
@@ -504,7 +529,7 @@ func on_invincibility_timeout():
 func create_hitlag_timer(waitTime):
 	if !hitlagTimer.get_time_left():
 	#	character.toggle_all_hitboxes("off")
-		animationPlayer.stop(false)
+		pause_animation()
 		gravity_on_off("off")
 		character.initLaunchVelocity = character.velocity
 		character.velocity = Vector2.ZERO
@@ -523,7 +548,7 @@ func on_hitlag_timeout():
 	|| character.smashAttack:
 		character.superArmourOn = false
 	elif !bufferedAnimation:
-		animationPlayer.play()
+		resume_animation()
 	character.check_move_connected_interaction()
 	character.disableInputDI = character.backUpDisableInputDI
 	character.disableInput = character.backUpDisableInput
@@ -537,7 +562,7 @@ func create_hitlagAttacked_timer(waitTime):
 		character.smashAttack = null
 		hitStunTimer.stop()
 		hitStunTimerDone = true
-		animationPlayer.stop(false)
+		pause_animation()
 		character.velocity = Vector2.ZERO
 		character.disableInput = true
 		character.backUpDisableInputDI = character.disableInputDI
@@ -549,7 +574,7 @@ func on_hitlagAttacked_timeout():
 	gravity_on_off("on")
 	attackedInitLaunchAngle = atan2(character.initLaunchVelocity.y, character.initLaunchVelocity.x)
 	character.velocity = character.initLaunchVelocity
-	animationPlayer.play()
+	resume_animation()
 	character.disableInputDI = character.backUpDisableInputDI
 	if character.currentState == Globals.CharacterState.GROUND && character.perfectShieldActivated:
 		character.initLaunchVelocity = Vector2.ZERO

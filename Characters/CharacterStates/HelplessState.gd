@@ -3,7 +3,7 @@ extends State
 class_name HelplessState
 
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	character.jumpCount = 0
 	play_animation("helpless")
 	character.edgeGrabShape.set_deferred("disabled", false)
@@ -17,13 +17,13 @@ func handle_input(_delta):
 		character.gravity = character.fastFallGravity
 		character.maxFallSpeed = character.maxFallSpeedFastFall
 	if character.velocity.y > 0 && get_input_direction_y() >= 0.5: 
-		character.set_collision_mask_bit(1,false)
+		character.set_collision_mask_value(2,false)
 	elif character.velocity.y > 0 && get_input_direction_y() < 0.5 && character.platformCollision == null && !character.platformCollisionDisabledTimer.get_time_left():
-		character.set_collision_mask_bit(1,true) 
+		character.set_collision_mask_value(2,true) 
 
 func handle_input_disabled(_delta):
 	if !bufferedInput:
-		.buffer_input()
+		super.buffer_input()
 	
 func _physics_process(_delta):
 	if !stateDone:
