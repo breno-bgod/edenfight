@@ -51,6 +51,10 @@ func setup(change_state, transitionBufferedInput, animationPlayer, character):
 	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	character.canGetEdgeInvincibility = true
 	character.disabledEdgeGrab = false
+	# Auditoria: entrar em GROUND = acionavel (nunca herdar disableInput
+	# de um estado interrompido, senao o personagem trava sem input)
+	character.disableInput = false
+	character.disableInputDI = false
 	reset_gravity()
 	character.airTime = 0
 	character.velocity.y = 0
@@ -183,7 +187,11 @@ func input_movement_physics(_delta):
 				if character.velocity.x != 0: 
 					character.velocity.x = move_toward(character.velocity.x, 0, character.groundStopForce * _delta)
 		elif xInput != 0 && character.velocity.x != 0:
-			if lastXInputZeroCount > lastXInputSlowTurnAround: 
+			# Auditoria: tilt total (teclado/controle) entra em run mesmo
+			# ja em movimento; antes o run so ativava saindo do idle apos
+			# 5f sem input e o personagem ficava preso no walk.
+			if lastXInputZeroCount > lastXInputSlowTurnAround \
+					|| (absf(xInput) > character.walkThreashold && character.currentMaxSpeed != character.baseRunMaxSpeed):
 				change_max_speed(xInput)
 			if character.currentMaxSpeed == character.baseRunMaxSpeed:
 				if animationPlayer.get_current_animation() == "idle":
@@ -200,13 +208,19 @@ func input_movement_physics(_delta):
 				if !character.pushingCharacter:
 					character.velocity.x = xInput * character.currentMaxSpeed
 					character.velocity.x = clamp(character.velocity.x, -character.currentMaxSpeed, character.currentMaxSpeed)
+			else:
+				# Auditoria: currentMaxSpeed fora dos valores base
+				# (stats por personagem) — volta para walk em vez de
+				# travar o movimento com velocidade congelada.
+				character.currentMaxSpeed = character.baseWalkMaxSpeed
 			direction_changer(xInput)
 			if character.pushingCharacter && lastXInput == 0: 
 				character.resetMovementSpeed = true
 		elif xInput != 0 && character.velocity.x == 0: 
 			if !direction_changer(xInput, true):
 				create_sidestep_timer(sideStepFrames)
-				if lastXInputZeroCount > lastXInputSlowTurnAround:
+				if lastXInputZeroCount > lastXInputSlowTurnAround \
+						|| absf(xInput) > character.walkThreashold:
 					change_max_speed(xInput)
 				if !character.pushingCharacter:
 					character.velocity.x = xInput * character.currentMaxSpeed

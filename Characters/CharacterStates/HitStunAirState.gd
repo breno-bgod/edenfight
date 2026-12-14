@@ -4,7 +4,7 @@ class_name HitStunAirState
 var bounceDegreeThreashold = 0.35
 var techTimer = null 
 var techCoolDownTimer = null
-var techWindowFrames = 11.0
+var techWindowFrames = 20.0
 var techCooldownFrames = 40.0
 var teched = false
 var hitStunMaxFallSpeed = 3000
@@ -24,7 +24,7 @@ func setup(change_state, transitionBufferedInput, animationPlayer, character):
 	inLandingLag = false
 	animationPlayer.get_parent().set_animation("hurt")
 	animationPlayer.get_parent().set_frame(0)
-	character.jumpCount = 1
+	character.jumpCount = maxi(character.jumpCount, 1)  # Auditoria: apanhar nao devolve double jump ja usado
 	character.canGetEdgeInvincibility = true
 	character.onSolidGround = null
 	character.disabledEdgeGrab = true
@@ -39,7 +39,7 @@ func switch_to_current_state_again(transitionBufferedInput):
 	hitStunTimerDone = true
 	create_hitlagAttacked_timer(character.bufferHitLagFrames)
 	inLandingLag = false
-	character.jumpCount = 1
+	character.jumpCount = maxi(character.jumpCount, 1)  # Auditoria: apanhar nao devolve double jump ja usado
 	character.canGetEdgeInvincibility = true
 	character.onSolidGround = null
 	character.disabledEdgeGrab = true
@@ -129,7 +129,7 @@ func handle_character_bounce():
 		var collision = character.get_slide_collision(0)
 		var collisionNormal = collision.get_normal()
 		if (attackedInitLaunchAngle >= 0.5*PI-bounceDegreeThreashold && attackedInitLaunchAngle <= 0.5*PI+bounceDegreeThreashold)\
-		|| (collision.collider.is_in_group("Ground") && collisionNormal != Vector2(0,-1)):
+		|| (collision.get_collider().is_in_group("Ground") && collisionNormal != Vector2(0,-1)):
 			if collision:
 				if character.lastBounceCollision:
 					if (collisionNormal.y/abs(collisionNormal.y)) == (character.lastBounceCollision.get_normal().y/abs(character.lastBounceCollision.get_normal().y)):

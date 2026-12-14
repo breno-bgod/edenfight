@@ -19,6 +19,9 @@ func _ready():
 
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
 	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
+	# Auditoria: entrar em AIR = acionavel (idem GROUND)
+	character.disableInput = false
+	character.disableInputDI = false
 #	CharacterInteractionHandler.remove_ground_colliding_character(character)
 
 func manage_transition_buffered_input():
@@ -125,8 +128,11 @@ func input_movement_physics(_delta):
 		if check_stage_slide_collide():
 			character.velocity.x = move_toward(character.velocity.x, 0, character.airStopForce * _delta)
 		else:
+			var before = character.velocity.x
 			character.velocity.x += (walk * _delta) * 4
-			
-	character.velocity.x = clamp(character.velocity.x, -character.airMaxSpeed, character.airMaxSpeed)
+			# Auditoria: input nao empurra alem do teto, mas momentum
+			# lancado acima do teto decai pela friccao (sem clamp duro)
+			if absf(before) <= character.airMaxSpeed and absf(character.velocity.x) > character.airMaxSpeed:
+				character.velocity.x = signf(character.velocity.x) * character.airMaxSpeed
 	calculate_vertical_velocity(_delta)
 	

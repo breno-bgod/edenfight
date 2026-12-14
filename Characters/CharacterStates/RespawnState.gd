@@ -9,7 +9,8 @@ var respawnTimer = null
 var respawnFrames = 50.0
 var respawnInvincibilityFrames = 300.0
 var respawnPlatformTimer = null
-var respawnPlatformFrames = 100.0
+# Auditoria: plataforma de respawn dura 5s (era 100f ~1.7s, apressado)
+var respawnPlatformFrames = 300.0
 
 func _ready():
 	super()
@@ -23,7 +24,13 @@ func _ready():
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
 	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
 	character.reset_all()
-	character.global_position = Globals.centerStage.respawnPositions[Globals.respawningCharacters.find(character)]
+	# Auditoria: respawnPositions sao LOCAIS ao CenterStage; somar a
+	# posicao global dele (antes o respawn caia em (200..500,-1000),
+	# colado na blast zone superior).
+	character.global_position = Globals.centerStage.global_position + Globals.centerStage.respawnPositions[Globals.respawningCharacters.find(character)]
+	# Auditoria (pedido do Breno): no respawn nasce virado para o
+	# centro do estagio, com o visual 3D acompanhando sem giro tardio.
+	character.face_toward_x(Globals.centerStage.global_position.x, true)
 	respawnTimer = Globals.create_timer("on_respawn_timeout", "RespawnTimer", self)
 	respawnPlatformTimer = Globals.create_timer("on_respawnPlatform_timeout", "RespawnPlatformTimer", self)
 	character.disableInput = true
@@ -63,7 +70,11 @@ func create_respawn_timer(waitTimer):
 	
 func on_respawn_timeout():
 	play_animation("idle")
-	await character.tween_global_position(character.global_position + Vector2(0,1000), invincibilityTimer.get_time_left()/2).finished
+	# Auditoria: desce ate pairar sobre o palco (plataforma de
+	# revival ~80px acima do chao). O tween fixo de +1000 enterrava
+	# o personagem no piso (origem y=592, abaixo do topo 560).
+	var hover_y = Globals.centerStage.global_position.y - 152.0
+	await character.tween_global_position(Vector2(character.global_position.x, hover_y), invincibilityTimer.get_time_left()/2).finished
 	character.disableInput = false
 	create_respawn_platform_timer(respawnPlatformFrames)
 

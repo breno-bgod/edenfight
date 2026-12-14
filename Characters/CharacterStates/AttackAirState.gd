@@ -108,7 +108,7 @@ func handle_input(_delta):
 	pass
 
 func handle_input_disabled(_delta):
-	var animationFramesLeft = int((animationPlayer.get_current_animation_length()-animationPlayer.get_current_animation_position())*60)
+	var animationFramesLeft = current_animation_frames_left()
 	if animationFramesLeft <= character.bufferInputWindow\
 	&& bufferedInput == null: 
 		super.buffer_input()

@@ -2,10 +2,13 @@ extends State
 
 class_name HitStunGroundState
 var hitStunGroundFrames = 25
+var lyingFrames = 0
 #
 func _ready():
 	super()
-	create_hitStun_timer(hitStunGroundFrames)
+	# Auditoria: hitstun no chao usa o valor calculado do golpe
+	# (backUpHitStunTime), nao um fixo de 25f.
+	create_hitStun_timer(maxi(character.backUpHitStunTime, 5))
 
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
 	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
@@ -49,3 +52,10 @@ func _physics_process(_delta):
 				if check_in_air():
 					character.disableInput = false
 					character.change_state(Globals.CharacterState.AIR)
+			# Auditoria: knockdown (tumble) sem input levanta sozinho
+			# apos ~30f deitado, como no genero.
+			if !character.shortHitStun:
+				lyingFrames += 1
+				if lyingFrames > 30:
+					character.getUpType = Globals.CharacterAnimations.NORMALGETUP
+					character.change_state(Globals.CharacterState.GETUP)
