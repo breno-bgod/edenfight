@@ -1,4 +1,4 @@
-extends KinematicBody2D
+extends CharacterBody2D
 
 class_name Character
 
@@ -10,7 +10,7 @@ var baseRunMaxSpeed = 600
 var baseStopForce = 1500
 var baseJumpSpeed = 850
 var baseAirSpeed = 600
-export var damagePercent = 0.0
+@export var damagePercent = 0.0
 #walkforce is only used when no input is detected to slow the character down
 var disableInputInfluence = 1200
 var walkMaxSpeed = 300
@@ -58,7 +58,7 @@ var currentMoveDirection = null
 var pushingCharacter = null
 var disableInputDI = false
 var currentPushSpeed = 0
-var velocity = Vector2.ZERO
+# velocity: propriedade nativa do CharacterBody2D (Godot 4)
 var onSolidGround = null
 var resetMovementSpeed = false
 var shortTurnAround = false
@@ -83,7 +83,7 @@ var stageBounceCollider = null
 #tech 
 var techRollDistance = 100
 #shield
-onready var characterShield = get_node("Shield")
+@onready var characterShield = get_node("Shield")
 var rollDistance = 150
 var rolling = false
 var shieldDropFrames = 11
@@ -100,12 +100,12 @@ var shieldDropped = false
 var grabbedCharacter = null
 var inGrabByCharacter = null
 var grabTime = 60
-onready var interactionPoint = get_node("InteractionPoint")
+@onready var interactionPoint = get_node("InteractionPoint")
 #character stats
 var weight = 1
 var fastFallGravity = 4000
-onready var gravity = 2000
-onready var baseGravity = gravity
+@onready var gravity = 2000
+@onready var baseGravity = gravity
 #hitlag 
 var backUpHitStunTime = 0
 var backUpDisableInputDI = false
@@ -121,7 +121,7 @@ var normalGetupInvincibilityFrames = 10
 var attackGetupInvincibilityFrames = 15
 var jumpGetupInvincibilityFrames = 15
 
-var tween 
+# Godot 4: sem no Tween; usar tween_global_position() (create_tween)
 
 #signal for character state change
 signal character_state_changed(state)
@@ -149,7 +149,7 @@ var grab = ""
 var special = ""
 
 var state_factory 
-onready var animatedSprite = get_node("AnimatedSprite")
+@onready var animatedSprite = get_node("AnimatedSprite2D")
 var applySideStepFrames = true
 var bufferedInputSmashAttack = false
 var edgeRegrabTimer = null
@@ -259,22 +259,32 @@ var currentPartSmashAttack = 0
 var comboNextSmash = false
 
 func _ready():
-	self.set_collision_mask_bit(0,false)
-	self.set_collision_mask_bit(2,true)
+	self.set_collision_mask_value(1,false)
+	self.set_collision_mask_value(3,true)
 	animatedSprite.set_position(Vector2(0,0))
 	#self.set_collision_mask_bit(1,false)
 	#assign nodes easy vars
 	edgeGrabShape = $CharacterEdgeGrabArea/CharacterEdgeGrabShape
 	collisionAreaShape = $InteractionAreas/CollisionArea/CollisionArea
-	characterSprite = $AnimatedSprite
-	animationPlayer = $AnimatedSprite/AnimationPlayer
+	characterSprite = $AnimatedSprite2D
+	animationPlayer = $AnimatedSprite2D/AnimationPlayer
 	hurtBox = $InteractionAreas/Hurtbox
-	tween = $Tween
+	# Equivalente ao move_and_slide_with_snap(..., Vector2.DOWN, Vector2.UP, true) do Godot 3
+	floor_snap_length = 1.0
 	edgeRegrabTimer = Globals.create_timer("on_edgeRegrab_timeout", "EdgeRegrabTimer", self)
 	platformCollisionDisabledTimer = Globals.create_timer("on_platformCollisionDisabled_timeout", "PlatformCollisionDisabledTimer", self)
 	reverseTimer = Globals.create_timer("on_reverse_timeout", "ReverseTimer", self)
-	animationPlayer.set_animation_process_mode(0)
+	animationPlayer.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+	# No projeto original esta conexao vivia nas cenas de cada personagem
+	# (Mario.tscn/Link.tscn, removidas no import). Conectar aqui na base
+	# garante que todo personagem receba o fim das animacoes de ataque.
+	if not animationPlayer.animation_finished.is_connected(_on_AnimationPlayer_animation_finished):
+		animationPlayer.animation_finished.connect(_on_AnimationPlayer_animation_finished)
 	attackDataEnum = Globals.CharacterAnimations
+	# No projeto original quem criava o StateFactory era o script de cada
+	# personagem (Mario.gd/Link.gd, removidos no import). A base cria aqui
+	# para qualquer personagem funcionar.
+	state_factory = StateFactory.new()
 	Globals.charactersInGame.append(self)
 	self.set_modulate(characterColor)
 		
@@ -309,19 +319,34 @@ func snap_edge(collidingEdge):
 	elif currentMoveDirection == Globals.MoveDirection.LEFT && collidingEdge.edgeSnapDirection == "left": 
 		currentMoveDirection = Globals.MoveDirection.RIGHT
 		mirror_areas()
-	var targetPosition = collidingEdge.global_position + Vector2((characterSprite.frames.get_frame("idle",0).get_size()/2).x,(characterSprite.frames.get_frame("idle",0).get_size()/4).y)
+	var targetPosition = collidingEdge.global_position + Vector2((characterSprite.sprite_frames.get_frame_texture("idle",0).get_size()/2).x,(characterSprite.sprite_frames.get_frame_texture("idle",0).get_size()/4).y)
 	if self.global_position < collidingEdge.centerStage.global_position:
-		targetPosition = collidingEdge.global_position + Vector2(-(characterSprite.frames.get_frame("idle",0).get_size()/2).x,(characterSprite.frames.get_frame("idle",0).get_size()/4).y)
+		targetPosition = collidingEdge.global_position + Vector2(-(characterSprite.sprite_frames.get_frame_texture("idle",0).get_size()/2).x,(characterSprite.sprite_frames.get_frame_texture("idle",0).get_size()/4).y)
 	state.play_animation("edgeSnap")
-	$Tween.interpolate_property(self, "global_position", global_position, targetPosition , animationPlayer.get_current_animation_length(), Tween.TRANS_LINEAR, Tween.EASE_IN)
-	$Tween.start()
-	yield($Tween, "tween_all_completed")
+	await tween_global_position(targetPosition, animationPlayer.get_current_animation_length()).finished
 	#calculate edge Invincibility time
 	change_state(Globals.CharacterState.EDGE)
 		
 
 func get_character_size():
-	return characterSprite.frames.get_frame("idle",0).get_size()
+	return characterSprite.sprite_frames.get_frame_texture("idle",0).get_size()
+
+# Godot 4: substitui o no Tween do Godot 3 (interpolate_property + start).
+# Retorna o Tween para quem precisa aguardar o fim (sinal finished).
+func tween_global_position(targetPosition: Vector2, duration: float) -> Tween:
+	var t = create_tween()
+	t.tween_property(self, "global_position", targetPosition, duration)
+	return t
+
+# Carrega o JSON de ataques (frame data) do personagem. O formato dos dados
+# e o mesmo do Godot 3; so o parser muda (FileAccess + JSON.parse_string).
+func load_attack_data(path: String):
+	var file = FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		push_error("load_attack_data: nao foi possivel abrir " + path)
+		return
+	attackData = JSON.parse_string(file.get_as_text())
+	file.close()
 	
 func disable_invincibility_edge_action():
 	state.invincibilityTimer.stop_timer()
@@ -438,10 +463,10 @@ func calculate_launch_vector(launchAngle, knockBack):
 	var launchVector = Vector2(cos(launchAngle), sin(launchAngle))
 #	print("type of json angle " +str(launchAngle))
 	match launchAngle: 
-		deg2rad(0.0): 
+		deg_to_rad(0.0): 
 			pass
 #			print("Zero angle")
-		deg2rad(361.0):
+		deg_to_rad(361.0):
 			var scaling = 0.25*PI*clamp(knockBack / 1500, 0.0, 1.0)
 			launchVector = Vector2(cos(2*PI-scaling), sin(2*PI-scaling))
 #			print("sakurai angle "+ str(launchVector))
@@ -491,7 +516,7 @@ func apply_throw(actionType):
 	if actionType == Globals.CharacterAnimations.GRABJAB:
 		return
 	var hitStun = currentAttackData["hitStun"]
-	var launchAngle = deg2rad(currentAttackData["launchAngle"])
+	var launchAngle = deg_to_rad(currentAttackData["launchAngle"])
 	var launchVector = Vector2(cos(launchAngle), sin(launchAngle))
 	var launchVectorX = launchVector.x
 	var knockBackScaling = currentAttackData["knockBackGrowth"]/100
@@ -526,7 +551,7 @@ func apply_smash_attack_steps(step = 0):
 			chargingSmashAttack = true
 		1:
 			if chargingSmashAttack:
-				animationPlayer.stop(false)
+				animationPlayer.pause()
 		2:
 			animationPlayer.play()
 		3:
@@ -539,7 +564,7 @@ func apply_hurt_animation_step(step =0):
 		1:
 			#if !onSolidGround:
 			if currentState == Globals.CharacterState.HITSTUNAIR:
-				animationPlayer.stop(false)
+				animationPlayer.pause()
 			#else:
 				#print(onSolidGround.name)
 				
@@ -742,7 +767,7 @@ func change_state(new_state, transitionBufferedInput = null):
 #	if state.get_parent():
 #		print("currentstate " +str(currentState) + " new state " +str(new_state))
 #		print("state " +str(Globals.CharacterState.keys()[changeToState]) + " already has parent " +str(state.get_parent()))
-	state.setup(funcref(self, "change_state"),transitionBufferedInput, animationPlayer, self)
+	state.setup(Callable(self, "change_state"),transitionBufferedInput, animationPlayer, self)
 	currentState = changeToState
 	emit_signal("character_state_changed", self, currentState)
 	add_child(state)
@@ -815,12 +840,12 @@ func create_platformCollisionDisabled_timer(waitTime):
 	Globals.start_timer(platformCollisionDisabledTimer, waitTime)
 	
 func on_platformCollisionDisabled_timeout():
-	call_deferred("set_collision_mask_bit",1,true)
+	call_deferred("set_collision_mask_value",2,true)
 
 func toggle_all_hitboxes(onOff, toggleSpecial = false):
 	match onOff: 
 		"on":
-			for areaHitbox in $AnimatedSprite/HitBoxes.get_children():
+			for areaHitbox in $AnimatedSprite2D/HitBoxes.get_children():
 				for hitbox in areaHitbox.get_children():
 					if hitbox is CollisionShape2D:
 						#todo: maybe change this to handle special hitboxes differently
@@ -829,7 +854,7 @@ func toggle_all_hitboxes(onOff, toggleSpecial = false):
 							hitbox.set_deferred('disabled',false)
 		"off":
 			backupDisabledHitboxes.clear()
-			for areaHitbox in $AnimatedSprite/HitBoxes.get_children():
+			for areaHitbox in $AnimatedSprite2D/HitBoxes.get_children():
 				for hitbox in areaHitbox.get_children():
 					if hitbox is CollisionShape2D:
 						if !hitbox.is_disabled():
@@ -837,7 +862,7 @@ func toggle_all_hitboxes(onOff, toggleSpecial = false):
 						hitbox.set_deferred('disabled',true)
 			
 func reset_hitboxes():
-	for areaHitbox in $AnimatedSprite/HitBoxes.get_children():
+	for areaHitbox in $AnimatedSprite2D/HitBoxes.get_children():
 		for hitbox in areaHitbox.get_children():
 			if hitbox is CollisionShape2D:
 				hitbox.set_scale(Vector2(1,1))
@@ -926,14 +951,17 @@ func change_max_speed(xInput):
 #this function has to be implemented for each character
 #it determins if on special attack use character changes to specialground or specialair
 func change_to_special_state():
-	if Input.is_action_just_pressed(up):
-		pass
-	elif Input.is_action_just_pressed(down):
-		pass
-	elif Input.is_action_just_pressed(left):
-		pass
-	elif Input.is_action_just_pressed(right):
-		pass
+	# Padrao da base (Mario/Link sobrescreviam com seus especiais).
+	# Sem isto, change_state(null) quebrava o estado de especial.
+	if onSolidGround:
+		return Globals.CharacterState.SPECIALGROUND
+	return Globals.CharacterState.SPECIALAIR
+
+func initialize_special_animation_steps():
+	# Chamado pelos estados de especial ao iniciar a animacao.
+	# Personagens com especiais em etapas sobrescrevem (ex.: spawnar
+	# projetil no step certo via apply_special_animation_steps).
+	pass
 
 func check_special_animation_steps():
 	pass

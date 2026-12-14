@@ -1,11 +1,11 @@
 extends Node2D
 
-onready var attackingObject = null
+@onready var attackingObject = null
 var attackingObjectState = null
-onready var sweetSpot = $HitBoxSweetArea/Sweet
-onready var neutralSpot = $HitBoxNeutralArea/Neutral
-onready var sourSpot = $HitBoxSourArea/Sour
-onready var specialSpot = $HitBoxSpecial/Special
+@onready var sweetSpot = $HitBoxSweetArea/Sweet
+@onready var neutralSpot = $HitBoxNeutralArea/Neutral
+@onready var sourSpot = $HitBoxSourArea/Sour
+@onready var specialSpot = $HitBoxSpecial/Special
 var attackedObjectArray = {}
 var connectedObjectArray = {}
 var clashedObjectArray = {}
@@ -21,13 +21,13 @@ func _ready():
 	attackingObject = get_parent().get_parent()
 
 func _process(delta):
-	if !clashedObjectArray.empty() || !connectedObjectArray.empty():
+	if !clashedObjectArray.is_empty() || !connectedObjectArray.is_empty():
 		attackingObject.toggle_all_hitboxes("off")
-	if !clashedObjectArray.empty():
+	if !clashedObjectArray.is_empty():
 		process_clashed_hitboxes(Globals.HitBoxInteractionType.CLASHED, clashedObjectArray)
 		#remove all successfully clashed attacks if connected from connected array
 		remove_clashed_from_connected()
-	if !connectedObjectArray.empty():
+	if !connectedObjectArray.is_empty():
 		process_connected_hitboxes(Globals.HitBoxInteractionType.CONNECTED, connectedObjectArray)
 	connectedObjectArray.clear()
 	clashedObjectArray.clear()
@@ -87,24 +87,24 @@ func get_attackData_match_highest_hitbox_json_data(object, hbType):
 func set_hitbox_data(attackedObject, hbType, interactionType):
 	var currentHitBoxNumber = attackingObject.currentHitBox
 	var currentAttackData = get_attackData_match_highest_hitbox_json_data(attackingObject, hbType)
-	var attackDamage = currentAttackData["damage_" + String(currentHitBoxNumber)]
-	var hitStun = currentAttackData["hitStun_" + String(currentHitBoxNumber)]
-	var launchAngle = deg2rad(currentAttackData["launchAngle_" + String(currentHitBoxNumber)])
+	var attackDamage = currentAttackData["damage_" + str(currentHitBoxNumber)]
+	var hitStun = currentAttackData["hitStun_" + str(currentHitBoxNumber)]
+	var launchAngle = deg_to_rad(currentAttackData["launchAngle_" + str(currentHitBoxNumber)])
 	var launchVector = Vector2(cos(launchAngle), sin(launchAngle))
-	var knockBackScaling = currentAttackData["knockBackGrowth_" + String(currentHitBoxNumber)]/100
+	var knockBackScaling = currentAttackData["knockBackGrowth_" + str(currentHitBoxNumber)]/100
 	var launchVectorInversion = false
-	var reboundingHitbox = currentAttackData["rebounding_" + String(currentHitBoxNumber)]
-	var transcendentHitBox = currentAttackData["transcendent_" + String(currentHitBoxNumber)]
+	var reboundingHitbox = currentAttackData["rebounding_" + str(currentHitBoxNumber)]
+	var transcendentHitBox = currentAttackData["transcendent_" + str(currentHitBoxNumber)]
 	##direction player if facing
 	launchVectorInversion = Globals.launchVector_inversion(currentAttackData, attackingObject, attackedObject)
-	var launchVelocity = currentAttackData["launchVelocity_" + String(currentHitBoxNumber)]
-	var weightLaunchVelocity = currentAttackData["launchVelocityWeight_" + String(currentHitBoxNumber)]
-	var shieldStunMultiplier = currentAttackData["shieldStun_multiplier_" + String(currentHitBoxNumber)]
-	var shieldDamage = currentAttackData["shield_damage_" + String(currentHitBoxNumber)]
+	var launchVelocity = currentAttackData["launchVelocity_" + str(currentHitBoxNumber)]
+	var weightLaunchVelocity = currentAttackData["launchVelocityWeight_" + str(currentHitBoxNumber)]
+	var shieldStunMultiplier = currentAttackData["shieldStun_multiplier_" + str(currentHitBoxNumber)]
+	var shieldDamage = currentAttackData["shield_damage_" + str(currentHitBoxNumber)]
 	#todo check if is projectile
-	var hitlagMultiplier = currentAttackData["hitlag_multiplier_" + String(currentHitBoxNumber)]
+	var hitlagMultiplier = currentAttackData["hitlag_multiplier_" + str(currentHitBoxNumber)]
 	var specialHitBoxEffects = []
-	for effect in currentAttackData.get("effects_" +String(currentHitBoxNumber)).values():
+	for effect in currentAttackData.get("effects_" +str(currentHitBoxNumber)).values():
 		specialHitBoxEffects.append(Globals.SpecialHitboxType.keys().find(effect))
 	#calculate damage if charged smash attack
 	if attackingObject.is_in_group("Character"):
@@ -119,10 +119,10 @@ func set_hitbox_data(attackedObject, hbType, interactionType):
 			knockBackScaling += (chargePercent*attackingObject.addChargeKnockBackGrowth)/100
 			shieldDamage += chargePercent*attackingObject.addChargeShieldDamage
 			launchVelocity += chargePercent*attackingObject.addChargeKnockBack
-	attackDamage = stepify(attackDamage, 0.1)
-	knockBackScaling = stepify(knockBackScaling, 0.001)
-	shieldDamage = stepify(shieldDamage, 0.1)
-	launchVelocity = stepify(launchVelocity, 0.1)
+	attackDamage = snapped(attackDamage, 0.1)
+	knockBackScaling = snapped(knockBackScaling, 0.001)
+	shieldDamage = snapped(shieldDamage, 0.1)
+	launchVelocity = snapped(launchVelocity, 0.1)
 #	print(" attackDamage " +str(attackDamage) + " knockBackScaling " +str(knockBackScaling) + " launchVelocity " +str(launchVelocity))
 	match interactionType:
 		Globals.HitBoxInteractionType.CONNECTED:
@@ -167,17 +167,17 @@ func apply_attack_clashed_character_character(attackedObject, attackDamage, hitS
 		&& attackedObjectAttackType == Globals.AttackType.GROUNDED:
 			#if one attack damage is > 9% other attack damage, it is outprioritized, this attack hits
 			var isAttackedHandlerParamArray = [attackDamage, hitStun, launchAngle, launchVectorInversion, launchVelocity, weightLaunchVelocity, knockBackScaling,  attackingObject.global_position]
-			var isAttackedHandlerFuncRef = funcref(attackedObject, "is_attacked_calculations")
+			var isAttackedHandlerFuncRef = Callable(attackedObject, "is_attacked_calculations")
 			HitBoxManager.add_colliding_hitbox(attackingObject, attackedObject, attackDamage, hitlagMultiplier, hitBoxesConnectedCopy, reboundingHitbox, transcendentHitBox, specialHitBoxEffects, isAttackedHandlerFuncRef, isAttackedHandlerParamArray)
 
 func apply_attack_clashed_character_projectile(attackedObject, attackDamage, hitStun, launchAngle, launchVectorInversion, launchVelocity, weightLaunchVelocity, knockBackScaling,  shieldDamage, shieldStunMultiplier, hitlagMultiplier, reboundingHitbox, transcendentHitBox, specialHitBoxEffects):
 	var isAttackedHandlerParamArray = [attackDamage, hitStun, launchAngle, launchVectorInversion, launchVelocity, weightLaunchVelocity, knockBackScaling,  attackingObject.global_position]
-	var isAttackedHandlerFuncRef = funcref(attackedObject, "is_attacked_calculations")
+	var isAttackedHandlerFuncRef = Callable(attackedObject, "is_attacked_calculations")
 	HitBoxManager.add_colliding_hitbox(attackingObject, attackedObject, attackDamage, hitlagMultiplier, hitBoxesConnectedCopy, reboundingHitbox, transcendentHitBox, specialHitBoxEffects, isAttackedHandlerFuncRef, isAttackedHandlerParamArray)
 
 func apply_attack_clashed_projectile_projectile(attackedObject, attackDamage, hitStun, launchAngle, launchVectorInversion, launchVelocity, weightLaunchVelocity, knockBackScaling,  shieldDamage, shieldStunMultiplier, hitlagMultiplier, reboundingHitbox, transcendentHitBox, specialHitBoxEffects) :
 	var isAttackedHandlerParamArray = [attackDamage, hitStun, launchAngle, launchVectorInversion, launchVelocity, weightLaunchVelocity, knockBackScaling,  attackingObject.global_position]
-	var isAttackedHandlerFuncRef = funcref(attackedObject, "is_attacked_calculations")
+	var isAttackedHandlerFuncRef = Callable(attackedObject, "is_attacked_calculations")
 	HitBoxManager.add_colliding_hitbox(attackingObject, attackedObject, attackDamage, hitlagMultiplier, hitBoxesConnectedCopy, reboundingHitbox, transcendentHitBox, specialHitBoxEffects, isAttackedHandlerFuncRef, isAttackedHandlerParamArray)
 
 

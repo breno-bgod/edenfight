@@ -13,7 +13,7 @@ func add_connected_hurtbox(attackingObject, attackedObject, hbType):
 	allConnectedHurtBoxes.append([attackingObject, attackedObject, hbType])
 
 func match_connected_hit_hurtboxes():
-	while !allConnectedHurtBoxes.empty():
+	while !allConnectedHurtBoxes.is_empty():
 		for hitObject in allConnectedHitboxes: 
 			for hurtObject in allConnectedHurtBoxes:
 				if hurtObject[0] == hitObject[0]\

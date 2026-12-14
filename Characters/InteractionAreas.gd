@@ -1,6 +1,6 @@
 extends Node2D
 
-onready var character = get_parent()
+@onready var character = get_parent()
 var raycastCollisionObject = null
 var areaCollisionObject = null
 var collisionAreaEntered = null
@@ -9,7 +9,7 @@ var _initial_position
 
 
 func _ready():
-	character.connect("character_state_changed", self, "_on_character_state_change")
+	character.connect("character_state_changed", Callable(self, "_on_character_state_change"))
 	_initial_position = get_transform()
 	
 	
@@ -70,7 +70,7 @@ func match_character_states(characterState):
 			match_no_collision()
 			
 func disable_collision():
-	character.set_collision_mask_bit(0,false)
+	character.set_collision_mask_value(1,false)
 	CharacterInteractionHandler.remove_ground_colliding_character(character)
 
 func enable_collision():
@@ -83,11 +83,11 @@ func enable_collision():
 	else:
 		character.pushingCharacter = areaCollisionObject
 		CharacterInteractionHandler.add_ground_colliding_character(character)
-		character.set_collision_mask_bit(0,true)
+		character.set_collision_mask_value(1,true)
 	
 func _on_CollisionArea_area_exited(area):
 	if area.is_in_group("CollisionArea"):
-		character.set_collision_mask_bit(0,false)
+		character.set_collision_mask_value(1,false)
 		#set everything to base
 		CharacterInteractionHandler.remove_ground_colliding_character(character)
 		collisionAreaEntered = null

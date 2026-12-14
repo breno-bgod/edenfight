@@ -1,6 +1,6 @@
 extends Node2D
 
-onready var shieldSprite = $ShieldSprite
+@onready var shieldSprite = $ShieldSprite
 var shieldHealth = 50.0
 var baseShieldHealth = 50.0
 var shieldBreakHealth = 37.5
@@ -15,10 +15,8 @@ func _ready():
 	character = get_parent()
 	set_visible(false)
 	
-func setup(change_state, transitionBufferedInput, animationPlayer, character):
-	.setup(change_state, transitionBufferedInput, animationPlayer, character)
-	character.jumpCount = 0
-	
+# (setup() removido na migracao: era codigo morto copiado de um estado;
+#  o Shield e um Node2D e nunca teve setup chamado.)
 func _physics_process(_delta):
 	if enableShieldFrames > 0: 
 		enableShieldFrames -= 1
