@@ -44,6 +44,11 @@ func manage_transition_buffered_input():
 			play_attack_animation("neutralspecial")
 	transitionBufferedInput = null
 	character.initialize_special_animation_steps()
+	# Mecanicas/fisica: upspecial do chao continua como especial aereo
+	# (senao o check_in_air cancelava a subida no primeiro frame).
+	if character.currentAttack == Globals.CharacterAnimations.UPSPECIAL:
+		character.change_state(Globals.CharacterState.SPECIALAIR, Globals.CharacterAnimations.UPSPECIAL)
+		return
 	character.disableInputDI = manage_disabled_inputDI()
 	create_b_reverse_timer(bReverseFrames)
 	
@@ -70,6 +75,11 @@ func _physics_process(_delta):
 			check_b_reverse()
 			process_movement_physics(_delta)
 			if check_in_air():
+				# Mecanicas/fisica: especial de movimento continua no ar
+				if character.currentAttack == Globals.CharacterAnimations.SIDESPECIAL and !character.airSpecialUsed:
+					character.specialContinuing = true
+					character.change_state(Globals.CharacterState.SPECIALAIR, Globals.CharacterAnimations.SIDESPECIAL)
+					return
 				if character.moveGroundAirTransition.has(character.currentAttack):
 #					character.check_special_animation_steps()
 					character.bufferInvincibilityFrames = invincibilityTimer.get_time_left()

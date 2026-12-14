@@ -8,7 +8,7 @@ var lastXInput = 0
 var stopMovementFrames = 4.0
 var stopMovementTimer = null
 #turnAround
-var slideTurnAroundFrames = 21.0
+var slideTurnAroundFrames = 14.0
 var turnAroundFrames = 6.0
 var turnAroundTimer = null
 #sideStep
@@ -62,6 +62,7 @@ func setup(change_state, transitionBufferedInput, animationPlayer, character):
 	lastXInputZeroCount = 0
 	play_animation("idle")
 	character.airdodgeAvailable = true
+	character.airSpecialUsed = false
 	character.turnAroundSmashAttack = false
 
 func manage_buffered_input():
@@ -267,7 +268,7 @@ func direction_changer(xInput, fromIdle = false):
 					play_animation("turnaround_slow")
 					create_turnAround_timer(slideTurnAroundFrames)
 					character.currentMaxSpeed = character.baseWalkMaxSpeed
-					character.velocity.x = -600
+					character.velocity.x = -character.runMaxSpeed
 					character.shortTurnAround = false
 				else: 
 					#print("Xinput " +str(xInput) + " lastXInput " +str(lastXInput) + " inMovementLag " +str(inMovementLag))
@@ -291,7 +292,7 @@ func direction_changer(xInput, fromIdle = false):
 					play_animation("turnaround_slow")
 					create_turnAround_timer(slideTurnAroundFrames)
 					character.currentMaxSpeed = character.baseWalkMaxSpeed
-					character.velocity.x = 600
+					character.velocity.x = character.runMaxSpeed
 					character.shortTurnAround = false
 				else: 
 					#print("Xinput " +str(xInput) + " lastXInput " +str(lastXInput) + " inMovementLag " +str(inMovementLag))

@@ -67,7 +67,22 @@ func handle_input(_delta):
 			character.change_state(Globals.CharacterState.AIR)
 		elif Input.is_action_just_pressed(character.shield)\
 		&& !techTimer.get_time_left() && !techCoolDownTimer.get_time_left():
-			create_tech_timer(techWindowFrames)
+			# Mecanicas/fisica: airdodge a partir do tumble quando longe
+			# do chao (perto do chao, escudo continua sendo tech).
+			if character.airdodgeAvailable and _height_above_ground() > 110.0:
+				character.change_state(Globals.CharacterState.AIRDODGE)
+			else:
+				create_tech_timer(techWindowFrames)
+
+func _height_above_ground() -> float:
+	var space = character.get_world_2d().direct_space_state
+	var query = PhysicsRayQueryParameters2D.create(character.global_position, character.global_position + Vector2(0, 600))
+	query.collision_mask = 3
+	query.exclude = [character.get_rid()]
+	var hit = space.intersect_ray(query)
+	if hit.is_empty():
+		return 999.0
+	return hit.position.y - character.global_position.y
 
 func handle_input_disabled(_delta):
 	if Input.is_action_just_pressed(character.shield)\
@@ -108,7 +123,12 @@ func _physics_process(_delta):
 func process_movement_physics_air(_delta):
 #	print(character.velocity)
 	character.velocity.y += character.gravity * _delta
-	character.velocity.x = move_toward(character.velocity.x, 0.0, 1000*_delta)
+	# Mecanicas/fisica: teto de velocidade de queda em hitstun
+	if character.velocity.y > 1600.0:
+		character.velocity.y = 1600.0
+	# Mecanicas/fisica: decaimento do lancamento do genero (0.051 u/f
+	# na nossa escala ~510 px/s^2; era 1000 e os lancamentos morriam cedo)
+	character.velocity.x = move_toward(character.velocity.x, 0.0, 510*_delta)
 	character.set_velocity(character.velocity)
 	character.move_and_slide()
 	character.velocity = character.velocity    
@@ -182,7 +202,7 @@ func input_movement_physics(_delta):
 		if character.state.check_stage_slide_collide():
 			character.velocity.x = move_toward(character.velocity.x, 0, character.airStopForce * _delta)
 		else:
-			character.velocity.x += (walk * _delta) 
+			character.velocity.x += (walk * _delta) * 4  # Mecanicas/fisica: drift pos-hitstun igual ao do ar normal (era x1, arrastado)
 #			if abs(previousVelocity.x) > character.airMaxSpeed:
 #				character.velocity.x = clamp(character.velocity.x, -previousVelocity.x, previousVelocity.x)
 #			else:

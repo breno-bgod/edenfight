@@ -6,7 +6,7 @@ class_name RespawnState
 var tempRevivalPlatform = null
 
 var respawnTimer = null
-var respawnFrames = 50.0
+var respawnFrames = 40.0
 var respawnInvincibilityFrames = 300.0
 var respawnPlatformTimer = null
 # Auditoria: plataforma de respawn dura 5s (era 100f ~1.7s, apressado)
@@ -74,9 +74,15 @@ func on_respawn_timeout():
 	# revival ~80px acima do chao). O tween fixo de +1000 enterrava
 	# o personagem no piso (origem y=592, abaixo do topo 560).
 	var hover_y = Globals.centerStage.global_position.y - 152.0
-	await character.tween_global_position(Vector2(character.global_position.x, hover_y), invincibilityTimer.get_time_left()/2).finished
+	# Mecanicas/fisica: descida fixa de 45f (era ~125f, derivada do timer)
+	await character.tween_global_position(Vector2(character.global_position.x, hover_y), 45.0/60.0).finished
 	character.disableInput = false
 	create_respawn_platform_timer(respawnPlatformFrames)
+
+# Mecanicas/fisica: invencivel durante TODA a plataforma (antes a
+# invencibilidade de 300f expirava com a plataforma ainda ativa).
+func on_invincibility_timeout():
+	character.enable_disable_hurtboxes(false)
 
 func create_respawn_platform_timer(waitTime):
 	Globals.start_timer(respawnPlatformTimer, waitTime)

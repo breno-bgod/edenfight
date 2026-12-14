@@ -13,7 +13,9 @@ func _ready():
 	character.onSolidGround = null
 	character.enableShieldBreakGroundCheck = false
 	shieldBreakTimer = Globals.create_timer("on_shieldBreak_timeout", "ShieldBreakTimer", self)
-	create_shieldbreak_timer(shieldBreakFrames)
+	# Mecanicas/fisica: stun de shield break escala com a % (genero);
+	# era fixo 500f. 0% -> 180f, 100% -> 330f, teto 420f.
+	create_shieldbreak_timer(minf(180.0 + character.damagePercent * 1.5, 420.0))
 	play_animation("shieldBreakStart")
 	
 func setup(change_state, transitionBufferedInput, animationPlayer, character):

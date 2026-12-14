@@ -53,7 +53,8 @@ func handle_input(_delta):
 		character.change_state(changeToState)
 	elif Input.is_action_just_pressed(character.jump):
 		double_jump_handler()
-	elif Input.is_action_just_pressed(character.down) && !character.onSolidGround && int(character.velocity.y) >= 0:
+	elif Input.is_action_pressed(character.down) && !character.onSolidGround && character.velocity.y >= 0.0 && character.maxFallSpeed != character.maxFallSpeedFastFall:
+		# Mecanicas/fisica: fast fall tambem segurando baixo atraves do apex
 		character.gravity = character.fastFallGravity
 		character.maxFallSpeed = character.maxFallSpeedFastFall
 	elif Input.is_action_just_pressed(character.shield):

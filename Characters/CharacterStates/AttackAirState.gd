@@ -120,6 +120,10 @@ func _physics_process(_delta):
 			manage_transition_buffered_input()
 			return
 		handle_input_disabled(_delta)
+		# Mecanicas/fisica: fast fall durante aereos (genero)
+		if Input.is_action_pressed(character.down) && character.velocity.y >= 0.0 && character.maxFallSpeed != character.maxFallSpeedFastFall:
+			character.gravity = character.fastFallGravity
+			character.maxFallSpeed = character.maxFallSpeedFastFall
 		if character.disableInputDI:
 			process_disable_input_direction_influence(_delta)
 		else:

@@ -184,8 +184,13 @@ func handle_input_disabled(_delta):
 	pass
 
 func process_movement_physics(_delta):
-	character.velocity.x = move_toward(character.velocity.x, 0, character.groundStopForce * _delta)
+	# Mecanicas/fisica: jump squat preserva o momentum horizontal
+	# (sem friccao durante os 3f de squat, como no genero).
+	if shortHopTimer == null or !shortHopTimer.get_time_left():
+		character.velocity.x = move_toward(character.velocity.x, 0, character.groundStopForce * _delta)
 	calculate_vertical_velocity(_delta)
+	# Mecanicas/fisica: gancho de movimento de especial (ex.: investida)
+	character.special_movement_physics(_delta)
 	character.set_velocity(character.velocity)
 	character.move_and_slide()
 	character.velocity = character.velocity
@@ -195,6 +200,7 @@ func process_movement_physics_air(_delta):
 	# Auditoria: sem clamp duro em airMaxSpeed — o momentum de um
 	# lancamento decai pela friccao aerea, nao e cortado na hora.
 	calculate_vertical_velocity(_delta)
+	character.special_movement_physics(_delta)
 	character.set_velocity(character.velocity)
 	character.move_and_slide()
 	character.velocity = character.velocity     
@@ -369,7 +375,7 @@ func get_input_direction_y():
 func play_animation(animationToPlay, queue = false):
 	# Auditoria: velocidade de animacao por personagem/golpe (frame
 	# data visual). O Visual3D le o speed_scale e sincroniza o clip 3D.
-	animationPlayer.speed_scale = character.animSpeedMap.get(animationToPlay, 1.0)
+	animationPlayer.speed_scale = character.get_anim_speed(animationToPlay)
 	reset_animatedSprite()
 	if queue:
 		animationPlayer.queue(animationToPlay)
@@ -379,7 +385,15 @@ func play_animation(animationToPlay, queue = false):
 		
 func play_attack_animation(animationToPlay, queue = false):
 	character.disableInput = true
-	animationPlayer.speed_scale = character.animSpeedMap.get(animationToPlay, 1.0)
+	animationPlayer.speed_scale = character.get_anim_speed(animationToPlay)
+	# Laboratorio: registra o golpe para o contador de frames (F2)
+	character.labAttackName = animationToPlay
+	character.labAttackStartFrame = Engine.get_physics_frames()
+	var lab_anim = animationPlayer.get_animation(animationToPlay)
+	if lab_anim != null:
+		character.labAttackLengthFrames = int(round(lab_anim.length * 60.0 / maxf(animationPlayer.speed_scale, 0.01)))
+	else:
+		character.labAttackLengthFrames = 0
 	# Novo golpe = nova ativacao de hitbox (anti-retrigger)
 	character.clear_hit_registry()
 	# Auditoria: desliga as hitboxes antes do golpe novo. Sem isso, a
@@ -645,7 +659,8 @@ func double_jump_handler():
 		play_animation("doublejump")
 		reset_gravity()
 		character.disableInput = false
-		character.velocity.y = -character.jumpSpeed
+		# Mecanicas/fisica: double jump proprio (um pouco mais fraco)
+		character.velocity.y = -(character.doubleJumpSpeed if character.doubleJumpSpeed > 0 else character.jumpSpeed)
 		if check_stage_slide_collide(true):
 			character.velocity.y *=2
 		else:

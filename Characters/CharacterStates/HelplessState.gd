@@ -4,7 +4,9 @@ class_name HelplessState
 
 func setup(change_state, transitionBufferedInput, animationPlayer, character):
 	super.setup(change_state, transitionBufferedInput, animationPlayer, character)
-	character.jumpCount = 0
+	# Mecanicas/fisica: helpless nao devolve o double jump
+	character.jumpCount = character.availabelJumps
+	reset_gravity()
 	play_animation("helpless")
 	character.edgeGrabShape.set_deferred("disabled", false)
 
@@ -13,7 +15,7 @@ func manage_buffered_input():
 	
 func handle_input(_delta):
 	process_disable_input_direction_influence(_delta)
-	if Input.is_action_just_pressed(character.down) && !character.onSolidGround && int(character.velocity.y) >= 0:
+	if Input.is_action_pressed(character.down) && !character.onSolidGround && character.velocity.y >= 0.0 && character.maxFallSpeed != character.maxFallSpeedFastFall:
 		character.gravity = character.fastFallGravity
 		character.maxFallSpeed = character.maxFallSpeedFastFall
 	if character.velocity.y > 0 && get_input_direction_y() >= 0.5: 
@@ -31,6 +33,6 @@ func _physics_process(_delta):
 		var solidGroundCollision = check_ground_platform_collision(character.platformCollisionDisabledTimer.get_time_left())
 		if solidGroundCollision:
 			character.onSolidGround = solidGroundCollision
-			character.applyLandingLag = character.normalLandingLag
+			character.applyLandingLag = character.helplessLandingLag
 			character.change_state(Globals.CharacterState.GROUND)
 		
