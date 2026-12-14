@@ -187,17 +187,21 @@ func run_tests():
 	var dmg0 = rogue.damagePercent
 	# mash com ritmo de combo: cada press cai na janela de buffer
 	# (10f finais da animacao anterior, contando o hitlag)
+	# Mecanicas/fisica: press guiado pelos frames restantes da animacao
+	# (os waits fixos quebravam com a compressao de timers do headless).
 	press(knight, "attack")
 	await wait_frames(2)
 	release(knight, "attack")
-	await wait_frames(22)
-	press(knight, "attack")
-	await wait_frames(2)
-	release(knight, "attack")
-	await wait_frames(28)
-	press(knight, "attack")
-	await wait_frames(2)
-	release(knight, "attack")
+	for step in 2:
+		var guard = 0
+		while guard < 120:
+			await wait_frames(1)
+			guard += 1
+			if knight.state != null and knight.state.current_animation_frames_left() <= 9:
+				break
+		press(knight, "attack")
+		await wait_frames(2)
+		release(knight, "attack")
 	await wait_frames(40)
 	combo_total = rogue.damagePercent - dmg0
 	check(combo_total > 14.0, "combo de 3 jabs conecta (total=%.1f, esperado ~16)" % combo_total)
@@ -358,7 +362,7 @@ func run_tests():
 	# --- 18) Essencia ---
 	await reset_pair(center + Vector2(-21, 0), center + Vector2(21, 0))
 	await do_jab(knight, rogue)
-	check(absf(knight.essence - 2.8) < 0.05, "Essencia: jab enche 2.8 (medido=%.2f)" % knight.essence)
+	check(absf(knight.essence - 3.5) < 0.05, "Essencia: jab enche 3.5 (medido=%.2f; taxa afinada 0.8->1.0 na etapa mecanicas)" % knight.essence)
 	await reset_pair(center + Vector2(-200, 0), center + Vector2(200, 0))
 	knight.essence = 100.0
 	var edmg0 = rogue.damagePercent
