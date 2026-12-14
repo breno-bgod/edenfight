@@ -480,7 +480,7 @@ func _sync_spin():
 		return
 	if _gp_name in SPIN_ANIMS:
 		var gl = _gp_length()
-		if gl > 0.001 and _gameplay_ap != null:
+		if gl > 0.001 and _gameplay_ap != null and _gameplay_ap.current_animation != "":
 			var progress = clampf(_gameplay_ap.current_animation_position / gl, 0.0, 1.0)
 			var facing_sign = 1.0
 			if _character != null and _character.currentMoveDirection == Globals.MoveDirection.LEFT:
