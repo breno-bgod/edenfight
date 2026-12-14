@@ -1,12 +1,12 @@
 extends HBoxContainer
 
-onready var characterResultGUI = preload("res://Results/CharacterResult.tscn")
+@onready var characterResultGUI = preload("res://Results/CharacterResult.tscn")
 var characters = []
 var charactersReady = []
 
 func add_character_result_gui(character):
 	characters.append(character)
-	var newCharacterGUI = characterResultGUI.instance()
+	var newCharacterGUI = characterResultGUI.instantiate()
 	add_child(newCharacterGUI)
 	newCharacterGUI.call_deferred("setup",character)
 

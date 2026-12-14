@@ -4,11 +4,11 @@ var character = null
 var currentStep = 0
 var enableInput = false
 var resultScreenUI = null
-onready var characterRenderRect = get_node("BGContainer/BG2/CharacterRender")
-onready var characterLogoRect = get_node("CharacterInfo/CharPlayerInfo/HBoxContainer/CharacterLogo")
-onready var characterNameLabel = get_node("CharacterInfo/CharPlayerInfo/VBoxContainer/CharacterName")
-onready var playerNameLabel = get_node("CharacterInfo/CharPlayerInfo/VBoxContainer/HBoxContainer/MarginContainer/PlayerName")
-onready var playerNumberLabel = get_node("CharacterInfo/CharPlayerInfo/PlayerNumber")
+@onready var characterRenderRect = get_node("BGContainer/BG2/CharacterRender")
+@onready var characterLogoRect = get_node("CharacterInfo/CharPlayerInfo/HBoxContainer/CharacterLogo")
+@onready var characterNameLabel = get_node("CharacterInfo/CharPlayerInfo/VBoxContainer/CharacterName")
+@onready var playerNameLabel = get_node("CharacterInfo/CharPlayerInfo/VBoxContainer/HBoxContainer/MarginContainer/PlayerName")
+@onready var playerNumberLabel = get_node("CharacterInfo/CharPlayerInfo/PlayerNumber")
 
 func setup(character):
 	self.character = character
@@ -82,13 +82,12 @@ func set_base_info():
 	characterRenderRect.set_texture(character.characterRender)
 	characterRenderRect.set_modulate(character.characterColor)
 	characterLogoRect.set_texture(character.characterLogo)
-	characterNameLabel.set_bbcode("  "+str(character.characterName))
-	playerNameLabel.set_bbcode("[center]"+str(character.playerName)+"[/center]")
-	playerNumberLabel.set_bbcode("[center]P"+str(character.playerNumber)+"[/center]")
-
+	characterNameLabel.text = "  "+str(character.characterName)
+	playerNameLabel.text = "[center]"+str(character.playerName)+"[/center]"
+	playerNumberLabel.text = "[center]P"+str(character.playerNumber)+"[/center]"
 func set_base_stats():
 	var outAtValue = get_node("BaseResults/VBoxContainer/MarginContainer/HBoxContainer/OutAtValue")
-	outAtValue.set_bbcode("[center]" + str(character.resultData.statDictionary.get("characterOutAt")) +"[/center]")
+	outAtValue.text = "[center]" + str(character.resultData.statDictionary.get("characterOutAt")) +"[/center]"
 	var baseStatContainer = get_node("BaseResults/VBoxContainer/MarginContainer2/BaseStatsContainer")
 	var statNodes = baseStatContainer.get_children()
 	var step = 0
@@ -111,7 +110,7 @@ func set_advanced_stats():
 	var advancedStatsList = get_node("ExtendedResults/ScrollContainer/AdvancedStatsList")
 	var advancedStatsContainer = preload("res://Results/AdvancedStatContainer.tscn")
 	for stat in character.resultData.statDictionary:
-		var newAdvancedStatsContainer = advancedStatsContainer.instance()
+		var newAdvancedStatsContainer = advancedStatsContainer.instantiate()
 		newAdvancedStatsContainer.set_label(stat)
 		newAdvancedStatsContainer.set_value(character.resultData.statDictionary.get(stat))
 		advancedStatsList.add_child(newAdvancedStatsContainer)
