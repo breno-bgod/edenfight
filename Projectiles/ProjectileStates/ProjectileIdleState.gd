@@ -7,7 +7,7 @@ func _ready():
 	play_animation("idle")
 	
 func setup(change_state, animationPlayer, projectile):
-	.setup(change_state, animationPlayer, projectile)
+	super.setup(change_state, animationPlayer, projectile)
 	projectile.toggle_all_hurtboxes("off")
 	projectile.toggle_all_hitboxes("off")
 

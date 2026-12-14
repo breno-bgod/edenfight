@@ -7,4 +7,4 @@ func _ready():
 	
 func setup(change_state, animationPlayer, projectile):
 	projectile.currentAttack = Globals.ProjectileAnimations.IMPACT
-	.setup(change_state, animationPlayer, projectile)
+	super.setup(change_state, animationPlayer, projectile)

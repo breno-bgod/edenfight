@@ -7,5 +7,5 @@ func _ready():
 	animationPlayer.play("destroy")
 	
 func setup(change_state, animationPlayer, projectile):
-	.setup(change_state, animationPlayer, projectile)
+	super.setup(change_state, animationPlayer, projectile)
 	

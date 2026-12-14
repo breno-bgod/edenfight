@@ -28,11 +28,27 @@ func setup(change_state, animationPlayer, projectile):
 func switch_to_current_state_again():
 	pass
 	
+var pausedAnimName = ""
+var pausedAnimPos = 0.0
+
+func pause_animation():
+	if animationPlayer.is_playing():
+		pausedAnimName = animationPlayer.current_animation
+		pausedAnimPos = animationPlayer.current_animation_position
+	animationPlayer.pause()
+
+func resume_animation():
+	if pausedAnimName != "":
+		animationPlayer.play(pausedAnimName)
+		animationPlayer.seek(pausedAnimPos, true)
+	else:
+		animationPlayer.play()
+
 func create_hitlag_timer(waitTime):
 	if !hitlagTimer.get_time_left():
 		projectile.projectileTTLTimer.set_paused(true)
 	#	character.toggle_all_hitboxes("off")
-		animationPlayer.stop(false)
+		pause_animation()
 		gravity_on_off("off")
 		if projectile.initLaunchVelocity == null:
 			projectile.initLaunchVelocity = projectile.velocity
@@ -47,7 +63,7 @@ func on_hitlag_timeout():
 	projectile.velocity = projectile.initLaunchVelocity
 	projectile.airMaxSpeed = abs(projectile.velocity.x)
 	projectile.initLaunchVelocity = null
-	animationPlayer.play()
+	resume_animation()
 	projectile.on_impact()
 
 func create_hitlagAttacked_timer(waitTime):
@@ -56,7 +72,7 @@ func create_hitlagAttacked_timer(waitTime):
 	gravity_on_off("off")
 	if projectile.initLaunchVelocity == null:
 		projectile.initLaunchVelocity = projectile.velocity
-	animationPlayer.stop(false)
+	pause_animation()
 	projectile.disableInput = true
 	projectile.velocity = Vector2.ZERO
 	Globals.start_timer(hitlagAttackedTimer, waitTime)
@@ -66,7 +82,7 @@ func on_hitlagAttacked_timeout():
 	gravity_on_off("on")
 	projectile.velocity = projectile.initLaunchVelocity
 	projectile.initLaunchVelocity = null
-	animationPlayer.play()
+	resume_animation()
 	projectile.on_impact()
 
 func gravity_on_off(status):
@@ -77,7 +93,7 @@ func gravity_on_off(status):
 
 func play_animation(animationToPlay, queue = false):
 #	print("play " +str(animationToPlay) +str(queue))
-	animationPlayer.playback_speed = 1
+	animationPlayer.speed_scale = 1.0
 	reset_animatedSprite()
 	if queue:
 		animationPlayer.queue(animationToPlay)
