@@ -15,7 +15,7 @@ func _ready():
 	current_scene = root.get_child(root.get_child_count() - 1)
 
 func goto_scene(path):
-	loader = ResourceLoader.load_interactive(path)
+	loader = ResourceLoader.load_threaded_request(path)
 	if loader == null: # check for errors
 #		show_error()
 		return
@@ -38,8 +38,8 @@ func _process(time):
 		wait_frames -= 1
 		return
 
-	var t = OS.get_ticks_msec()
-	while OS.get_ticks_msec() < t + time_max: # use "time_max" to control for how long we block this thread
+	var t = Time.get_ticks_msec()
+	while Time.get_ticks_msec() < t + time_max: # use "time_max" to control for how long we block this thread
 
 		# poll your loader
 		var err = loader.poll()
@@ -68,7 +68,7 @@ func update_progress():
 	get_node("animation").seek(progress * length, true)
 
 func set_new_scene(scene_resource):
-	current_scene = scene_resource.instance()
+	current_scene = scene_resource.instantiate()
 	get_node("/root").add_child(current_scene)
 
 
@@ -77,7 +77,7 @@ func _deferred_goto_scene(path):
 
 	var s = ResourceLoader.load(path)
 
-	current_scene = s.instance()
+	current_scene = s.instantiate()
 
 	get_tree().get_root().add_child(current_scene)
 

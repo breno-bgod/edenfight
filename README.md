@@ -1,4 +1,26 @@
-# Godot Platform Fighting Game
+# Eden Fight
+
+Eden Fight é um jogo de luta de plataforma (platform fighter) em
+desenvolvimento por Breno Reis, com personagens e regras próprios sobre
+o sistema de combate por porcentagem/knockback/stocks do gênero.
+
+A base de sistemas é o projeto **PlatformFighterGodot**, de
+[L4igi](https://github.com/L4igi/PlatformFighterGodot), importado como
+base de estudo (ver `UPSTREAM_STUDY_NOTES.md`). Os créditos originais do
+autor estão preservados abaixo e nos arquivos do projeto.
+
+Estado atual (etapa M1, 2026-12-13/14): o projeto foi migrado de
+Godot 3 para **Godot 4.7** com os sistemas preservados (máquina de
+estados, frame data em JSON, estágios com bordas e plataformas
+atravessáveis, HUD, seleção de personagem). O personagem jogável da M1 é
+o Sandbag com sprites placeholder. A etapa M2 trará personagens 3D com
+animação esquelética (gameplay no plano 2D, visual 2.5D). Detalhes da
+migração, validação e instruções de teste:
+[`docs/migracao-godot47.md`](docs/migracao-godot47.md).
+
+---
+
+# Godot Platform Fighting Game (projeto original de L4igi)
 ## What is is?
 The Godot Platform Fighting Game tries to emulate the base Mechanics of the Super Smash Brothers Series.
 To be more precise, the mechanics used in the latest iteration Super Smash Brothers Ultimate.

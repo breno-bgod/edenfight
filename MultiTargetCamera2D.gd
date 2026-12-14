@@ -1,14 +1,14 @@
 extends Camera2D
 
-export var move_speed = 0.1  # camera position lerp speed
-export var zoom_speed = 0.05  # camera zoom lerp speed
-export var min_zoom = 0.33  # camera won't zoom closer than this
-export var max_zoom = 1.75  # camera won't zoom farther than this
-export var margin = Vector2(500, 400)  # include some buffer area around targets
+@export var move_speed = 0.1  # camera position lerp speed
+@export var zoom_speed = 0.05  # camera zoom lerp speed
+@export var min_zoom = 0.33  # camera won't zoom closer than this
+@export var max_zoom = 1.75  # camera won't zoom farther than this
+@export var margin = Vector2(500, 400)  # include some buffer area around targets
 
 var targets = []  # Array of targets to be tracked.
 
-onready var screen_size = get_viewport_rect().size
+@onready var screen_size = get_viewport_rect().size
 
 #func _ready():
 #	yield(get_tree().root, "ready")
@@ -24,7 +24,7 @@ func setup_multitarget_camera(characterList):
 	add_target(Globals.centerStage)
 
 func _process(_delta):
-	if !targets.empty():
+	if !targets.is_empty():
 		position+=Vector2(1,1)
 	# Keep the camera centered between the targets
 		var p = Vector2.ZERO

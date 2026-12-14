@@ -43,7 +43,7 @@ var gameStartFrames = 180
 
 var roundTime = 6000
 
-enum availableCharacters {Mario, Link}
+enum availableCharacters {Sandbag}
 
 var controlsP1 = {
 	"up": "Up1",
@@ -88,7 +88,7 @@ var availableControls = [controlsP1, controlsP2]
 var gameRunning = 0
 var frameByFrame = false
 func _ready():
-	pause_mode = Node.PAUSE_MODE_PROCESS
+	process_mode = Node.PROCESS_MODE_ALWAYS
 
 func _process(_delta):
 	if Input.is_action_just_pressed("toggleFrameByFrame"):
@@ -209,7 +209,7 @@ func create_timer(timeout_function, timerName, object):
 	var timer = Timer.new()    
 	timer.set_name(timerName)
 	object.add_child (timer)
-	timer.connect("timeout", object, timeout_function) 
+	timer.connect("timeout", Callable(object, timeout_function)) 
 	return timer
 	
 func start_timer(timer, waitTime, oneShot = true):
@@ -258,7 +258,7 @@ func setup_characters(characterList):
 	for character in characterList: 
 		var characterDataGetter = load(character.characterDataPath).new()
 		var spawnCharInstancePath = characterDataGetter.get_instance_path()
-		var spawnChar = spawnCharInstancePath.instance()
+		var spawnChar = spawnCharInstancePath.instantiate()
 #		spawnChar.set_name(character.characterDataGetter.get_character_name)
 		spawnChar.characterName = characterDataGetter.get_character_name()
 		spawnChar.playerName = character.playerName
