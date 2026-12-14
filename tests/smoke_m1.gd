@@ -103,12 +103,15 @@ func run_tests():
 	# Nota: o fallback original do World.gd entrega os controles P1 ao
 	# segundo personagem spawnado (quirk pre-existente, mantido). O teste
 	# dirige quem tem os controles P1.
-	var p1 = chars[1]
-	var p2 = chars[0]
+	# Auditoria: P1/P2 resolvidos pelos controles (o quirk de
+	# controles trocados do fallback foi corrigido no World.gd)
+	var p1 = chars[0] if chars[0].attack == "Attack1" else chars[1]
+	var p2 = chars[1] if p1 == chars[0] else chars[0]
 	check(p1.attackData != null and p1.attackData.has("JAB1_neutral"), "attackData do P1 carregado do JSON")
 	if p1.attackData != null and p1.attackData.has("JAB1_neutral"):
-		check(abs(p1.attackData["JAB1_neutral"]["damage_1"] - 2.5) < 0.001, "JAB1_neutral damage_1 == 2.5 (valor do JSON)")
-		check(int(p1.attackData["JAB1_neutral"]["launchAngle_1"]) == 350, "JAB1_neutral launchAngle_1 == 350")
+		# Auditoria: P1 do fallback e o Knight (jab1 = 3.5 no JSON dele)
+		check(abs(p1.attackData["JAB1_neutral"]["damage_1"] - 3.5) < 0.001, "JAB1_neutral damage_1 == 3.5 (JSON do Knight)")
+		check(int(p1.attackData["JAB1_neutral"]["launchAngle_1"]) == 361, "JAB1_neutral launchAngle_1 == 361 (Sakurai)")
 
 	# espera o game start (timer de 180 frames -> start_game -> GROUND)
 	var waited = 0

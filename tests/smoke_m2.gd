@@ -52,8 +52,8 @@ func run_tests():
 	check(chars != null and chars.size() == 2, "Stage1 spawna 2 personagens (%s)" % str(chars.size() if chars != null else -1))
 	if chars == null or chars.size() != 2:
 		return
-	var p1 = chars[1] # fallback do World.gd entrega controles P1 ao segundo spawn (quirk da M1)
-	var p2 = chars[0]
+	var p1 = chars[0] if chars[0].attack == "Attack1" else chars[1]
+	var p2 = chars[1] if p1 == chars[0] else chars[0]
 	# O teste dirige os personagens pelo palco; stocks altos e timer parado
 	# evitam que uma queda encerre a partida no meio do smoke (game_set).
 	p1.stocks = 99
@@ -198,7 +198,7 @@ func run_tests():
 			dmg_at_hit = p2.damagePercent
 			break
 	check(hit, "jab: acerta o P2 (%% %.1f -> %.1f)" % [dmg0, p2.damagePercent])
-	check(abs(dmg_at_hit - (dmg0 + 2.5)) < 0.001, "jab: dano exatamente +2.5%% (medido %.3f)" % dmg_at_hit)
+	check(abs(dmg_at_hit - (dmg0 + 3.5)) < 0.001, "jab: dano exatamente +3.5%% do Knight (medido %.3f)" % dmg_at_hit)
 	check(jab_clips.has("Melee_Unarmed_Attack_Punch_A"), "jab: clip 3D de soco durante o ataque (%s)" % str(jab_clips.keys()))
 	# o clip de dano do P2 comeca quando o hitstun entra (frames apos o hit)
 	var p2_clips = {}
